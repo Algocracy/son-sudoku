@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="손 수도쿠">
+<meta name="theme-color" content="#f5f7fc">
+<meta name="robots" content="noindex">
+<title>손 수도쿠</title>
+<meta name="claude:search" content="A playable Sudoku number puzzle game in Korean. The player picks one of four difficulty levels and fills a 9 by 9 grid by mouse, touch or keyboard, with pencil notes, a lightning mode that keeps placing the chosen digit, undo and redo, step-by-step hints that recommend where to look without filling the answer, automatic filling of all candidate notes, mistake checking, a timer and best times. Pale blue-grey page with a white grid and blue highlights. Also: 수도쿠, 스도쿠, logic puzzle, brain game.">
+<style>
+:root{color-scheme:only light;--num:-apple-system,"SF Pro Display","Inter","Helvetica Neue",Arial,sans-serif;--mark:#8fb4ff;
+--bg:#f5f7fc;--ink:#2a2e37;--paper:#ffffff;
+--line:#c3c8d2;--mine:#2459c4;--peer:#edeff2;
+--same:#cfddfb;--sel:#84a7f2;--bad:#c9182b;--badbg:#ffdcdc;
+--zone:#e3ebff;--src:#a9c1ff;--frame:#7a8292;--btn:#2459c4;--btnink:#ffffff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+header{margin-bottom:20px;display:flex;align-items:end;justify-content:space-between;gap:12px}
+h1{font:400 clamp(32px,6vw,48px)/1.05 "Black Han Sans","Apple SD Gothic Neo",sans-serif;margin:0}
+.stat{display:flex;gap:14px;align-items:center;font-weight:500}
+#time{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.play{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.left{width:100%;max-width:min(100%,640px);margin:auto}.wrap{position:relative}
+.bolt{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:44px;margin:0;width:fit-content;font-weight:700;cursor:pointer;touch-action:manipulation}
+.bolt:focus-visible{outline:3px solid var(--mine);outline-offset:2px;border-radius:8px}
+.bolt i{width:62px;height:34px;border-radius:17px;border:2px solid var(--frame);background:var(--line);padding:2px;transition:background .15s}
+.bolt svg{display:block;width:26px;height:26px;border-radius:50%;background:var(--paper);color:var(--ink);padding:4px;transition:transform .15s}
+.bolt[aria-checked=true] i{background:var(--mine)}.bolt[aria-checked=true] svg{transform:translateX(28px);color:var(--mine)}
+#grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));aspect-ratio:1;background:var(--paper);border:3px solid var(--frame);container-type:inline-size}
+#grid button{all:unset;box-sizing:border-box;position:relative;display:grid;place-items:center;aspect-ratio:1;cursor:pointer;
+border-right:1px solid var(--line);border-bottom:1px solid var(--line);font:400 8.6cqw/1 var(--num);color:var(--mine);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#grid button:nth-child(9n){border-right:0}#grid button:nth-child(n+73){border-bottom:0}
+#grid .r{border-right:2px solid var(--frame)}#grid .b{border-bottom:2px solid var(--frame)}
+#grid .given{color:var(--ink)}
+#grid .peer{background:var(--peer)}#grid .same{background:var(--same)}
+#grid .bad{color:var(--bad);background:var(--badbg);text-decoration:underline;text-underline-offset:3px}
+#grid .sel{background:var(--sel);outline:2px solid var(--mine);outline-offset:-2px}#grid .sel:not(.bad){color:var(--ink)}#grid .sel.bad{background:var(--badbg)}
+.notes{position:absolute;inset:3%;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));place-items:center;font-size:3.5cqw;font-weight:400;color:var(--ink)}
+.notes .on{display:grid;place-items:center;width:100%;height:100%;background:var(--mark);color:var(--ink);font-weight:600}
+.notes .on:empty{background:none}
+#grid .hz{background:var(--zone)}#grid .hs{background:var(--src)}#grid .hf{background:var(--zone);box-shadow:inset 0 0 0 3px var(--mine)}
+#grid .hx{background:repeating-linear-gradient(135deg,var(--line) 0 2px,var(--peer) 2px 9px)}
+#grid .hint .notes .on{background:none;color:inherit;font-weight:400}
+#grid .notes .keep{color:var(--mine)!important;font-weight:700!important}
+#grid .notes .kill{color:var(--bad)!important;font-weight:700!important;text-decoration:line-through}
+#grid .notes .drop{opacity:.5;text-decoration:line-through}
+#grid .hg{background:#fff0d9}.ghost{color:#a84c00;font-style:italic}
+#rows,#cols{position:absolute;display:grid;font:600 12px/1 var(--num);color:var(--ink);text-align:center;pointer-events:none}
+#cols{left:3px;right:3px;top:-16px;height:14px;grid-template-columns:repeat(9,minmax(0,1fr));align-items:center}
+#rows{top:3px;bottom:3px;left:-15px;width:13px;grid-template-rows:repeat(9,minmax(0,1fr));align-items:center;line-height:1.1}
+#rows .now,#cols .now{color:var(--mine);font-weight:800}
+#arrows{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);pointer-events:none;overflow:visible}
+#arrows path{fill:none;stroke-width:.045;stroke-dasharray:.11 .075}#arrows .halo{stroke:var(--paper);stroke-width:.09;stroke-dasharray:none;opacity:.6}
+#arrows .no{stroke:var(--bad)}#arrows .yes{stroke:#a84c00}#arrows marker path{stroke:none;stroke-dasharray:none}#arrows .hno{fill:var(--bad)}#arrows .hyes{fill:#a84c00}
+#coach{background:var(--paper);border:2px solid var(--frame);border-radius:8px;padding:12px}
+#coach p{margin:4px 0 10px}#coach div{display:flex;flex-wrap:wrap;gap:6px}#coach .btn{flex:1 1 auto;min-height:44px}
+#cover{position:absolute;inset:0;background:var(--paper);border:3px solid var(--frame);display:grid;place-content:center;justify-items:center;gap:12px;font-size:20px;font-weight:700}
+[hidden]{display:none!important}
+.side{display:flex;flex-direction:column;gap:12px;width:100%;max-width:640px;margin:auto}
+.btn,#pad button{font:inherit;font-weight:700;min-height:46px;border:2px solid var(--frame);background:var(--paper);color:var(--ink);border-radius:8px;cursor:pointer;padding:6px 10px;touch-action:manipulation}
+.btn:hover:not(:disabled),#pad button:hover:not(:disabled){background:var(--same)}
+.main,.btn[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+.main:hover:not(:disabled),.btn[aria-pressed=true]:hover{background:var(--btn);opacity:.88}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--mine);outline-offset:2px}
+#pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+#pad button{padding:4px 0;font:400 30px/1.05 var(--num)}
+#pad .pick,#pad .pick:hover:not(:disabled){background:var(--mine);color:var(--paper)}
+#pad small{display:block;font-size:13px;line-height:1.3}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tool{all:unset;box-sizing:border-box;position:relative;display:grid;justify-items:center;gap:4px;padding:10px 2px;border-radius:10px;font-size:14px;font-weight:500;line-height:1.3;text-align:center;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.tool svg{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tool:hover:not(:disabled){background:var(--same)}.tool:disabled{opacity:.35;cursor:default}
+.tool:focus-visible{outline:3px solid var(--mine);outline-offset:-1px}
+.tool[aria-pressed=true]{color:var(--mine);font-weight:700}.tool[aria-pressed=true] .body{fill:currentColor}
+.tool em{display:none;position:absolute;top:2px;left:calc(50% + 6px);background:var(--mine);color:var(--paper);font:600 13px/20px var(--num);padding:0 7px;border-radius:10px}
+.tool[aria-pressed=true] em{display:block}
+#msg{margin:0;min-height:3em;font-weight:500}
+label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+input{width:22px;height:22px;accent-color:var(--mine);flex:none}
+.keys{margin:0;font-size:14px}
+@media(min-width:680px){.play{grid-template-columns:minmax(0,1fr) 236px;align-items:start}
+.left{max-width:min(100%,calc(100vh - 190px));min-width:380px;margin:0 0 0 auto}
+#pad{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#pad button{min-height:66px;font-size:36px}}
+@media(max-width:679px){.keys{display:none}}
+@media(min-width:680px){.side{margin:0}}
+@media(hover:none){.keys{display:none}}
+/* 세로로 든 태블릿: 판을 크게, 버튼은 아래에 */
+@media(min-width:680px) and (min-height:1000px) and (orientation:portrait){main{max-width:732px}.play{grid-template-columns:minmax(0,1fr)}.left,.side{max-width:100%;margin:0}
+#pad{grid-template-columns:repeat(9,minmax(0,1fr))}.tools{grid-template-columns:repeat(6,minmax(0,1fr))}}
+dialog{border:3px solid var(--frame);border-radius:12px;background:var(--paper);color:var(--ink);padding:22px;width:min(400px,calc(100vw - 32px))}
+dialog::backdrop{background:#12151ca0}
+dialog h2{margin:0 0 6px;font:400 30px/1.1 "Black Han Sans","Apple SD Gothic Neo",sans-serif}
+dialog p{margin:0 0 14px}
+#levels,.opts,.stack{display:grid;gap:8px}
+#levels .btn,.opts .btn{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:8px 14px}
+label small{display:block;font-size:14px}
+.under{display:flex;align-items:center;justify-content:space-between;margin-top:6px}.under .tool{padding:5px}.under .tool svg{width:36px;height:36px}
+#levels small,.opts small{display:block;font-size:14px;font-weight:400}#levels em{font-style:normal;font-size:14px;font-weight:500;white-space:nowrap}
+.stack{margin-top:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>손 수도쿠</h1><div class="stat"><span id="lv"></span><span id="time" role="timer">00:00</span><button class="btn" id="pause">멈춤</button></div></header>
+<div class="play">
+<div class="left"><div class="wrap"><div id="grid" role="group" aria-label="수도쿠 판"></div><div id="cols" aria-hidden="true" hidden></div><div id="rows" aria-hidden="true" hidden></div>
+<svg id="arrows" viewBox="0 0 9 9" aria-hidden="true"><defs><marker id="mno" viewBox="0 0 10 10" refX="10" refY="5" markerWidth=".2" markerHeight=".2" markerUnits="userSpaceOnUse" orient="auto"><path class="hno" d="M0 0 10 5 0 10z"/></marker><marker id="myes" viewBox="0 0 10 10" refX="10" refY="5" markerWidth=".2" markerHeight=".2" markerUnits="userSpaceOnUse" orient="auto"><path class="hyes" d="M0 0 10 5 0 10z"/></marker></defs><g></g></svg>
+<div id="cover" hidden><span>잠시 멈췄습니다</span><button class="btn main" id="resume">계속하기</button></div></div>
+<div class="under"><button class="tool" id="gear" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M10.3 5.3L10.6 2.8L13.4 2.8L13.7 5.3L15.6 6.1L17.5 4.5L19.5 6.5L17.9 8.4L18.7 10.3L21.2 10.6L21.2 13.4L18.7 13.7L17.9 15.6L19.5 17.5L17.5 19.5L15.6 17.9L13.7 18.7L13.4 21.2L10.6 21.2L10.3 18.7L8.4 17.9L6.5 19.5L4.5 17.5L6.1 15.6L5.3 13.7L2.8 13.4L2.8 10.6L5.3 10.3L6.1 8.4L4.5 6.5L6.5 4.5L8.4 6.1z"/></svg></button><button class="bolt" id="bolt" role="switch" aria-checked="false">번개 모드<i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 1 4 14h7l-1 9 10-13h-7z"/></svg></i></button></div></div>
+<div class="side">
+<section id="coach" aria-live="polite" hidden><strong id="ct"></strong><p id="cx"></p><div><button class="btn" id="cprev">이전</button><button class="btn main" id="cnext">다음 설명</button><button class="btn main" id="cfill">빈칸 메모 채우기</button><button class="btn" id="cend">닫기</button></div></section>
+<div id="pad" role="group" aria-label="숫자 입력"></div>
+<div class="tools">
+<button class="tool" id="undo" aria-label="되돌리기" title="되돌리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5.5h5.5M4.4 9.5A8.3 8.3 0 1 1 3.8 13"/></svg></button>
+<button class="tool" id="redo" aria-label="다시 실행" title="다시 실행"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v5.5h-5.5M19.6 9.5A8.3 8.3 0 1 0 20.2 13"/></svg></button>
+<button class="tool" id="erase" aria-label="지우기" title="지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 20.5 3 15.3a1.6 1.6 0 0 1 0-2.3L12.6 3.4a1.6 1.6 0 0 1 2.3 0l5.7 5.7a1.6 1.6 0 0 1 0 2.3l-9.1 9.1zM7.6 8.4l8 8"/></svg></button>
+<button class="tool" id="note" aria-pressed="false" aria-label="메모" title="메모"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="body" d="M3 21l1.2-5.4L16 3.8a1.7 1.7 0 0 1 2.4 0l1.8 1.8a1.7 1.7 0 0 1 0 2.4L8.4 19.8z"/><path d="m13.6 6.2 4.2 4.2"/></svg><em aria-hidden="true">ON</em></button>
+<button class="tool" id="hint" aria-label="힌트" title="힌트"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5c0-2-3.2-3.4-3.2-7.3a6.2 6.2 0 0 1 12.4 0c0 3.9-3.2 5.3-3.2 7.3zM9.4 20h5.2M10.6 22.3h2.8M9.8 10.2l1.1 2.6 1.1-2.2 1.1 2.2 1.1-2.6"/></svg></button>
+<button class="tool" id="new" aria-label="새 게임" title="새 게임"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5zM12 8v8M8 12h8"/></svg></button>
+</div>
+<p id="msg" role="status"></p>
+<p class="keys">키보드: 화살표로 이동, 1~9 입력, N 메모, B 번개 모드, Delete 지우기, H 힌트와 다음 설명, M 메모 채우기, ⌘Z 또는 Ctrl+Z 되돌리기</p>
+</div></div>
+</main>
+<dialog id="menu" aria-labelledby="mt"><h2 id="mt">새 게임</h2><p id="mp"></p><div id="levels"></div>
+<div class="stack"><button class="btn" id="again">이 퍼즐 처음부터 다시</button><button class="btn" id="close">닫기</button></div></dialog>
+
+<dialog id="conf" aria-labelledby="st"><h2 id="st">설정</h2>
+<label><input type="checkbox" id="check" checked><span>틀린 숫자 바로 표시<small>끄면 같은 줄이나 상자에서 겹친 숫자만 표시합니다</small></span></label>
+<div class="stack"><button class="btn main" id="noconf">닫기</button></div></dialog>
+<dialog id="help" aria-labelledby="ht"><h2 id="ht">힌트</h2><p>힌트를 쓴 판은 최고 기록에 들어가지 않습니다.</p>
+<div class="opts"><button class="btn" id="one"><span>풀 곳 추천받기<small>답은 넣지 않고, 볼 곳과 이유를 단계별로 설명합니다</small></span></button>
+<button class="btn" id="fill"><span>빈칸 모두 메모로 채우기<small>칸마다 들어갈 수 있는 숫자를 적고, 기존 메모는 바꿉니다</small></span></button></div>
+<div class="stack"><button class="btn" id="nohelp">닫기</button></div></dialog>
+
+<script>
+// ───── 퍼즐 엔진: 생성, 유일해 검사, 난이도 판정 ─────
+const Engine=(()=>{
+const row=i=>i/9|0,col=i=>i%9,box=i=>(i/27|0)*3+(i%9/3|0);
+const all=[...Array(81).keys()],nine=[...Array(9).keys()];
+const units=[...nine.map(k=>all.filter(i=>box(i)===k)),...nine.map(k=>all.filter(i=>row(i)===k)),...nine.map(k=>all.filter(i=>col(i)===k))];
+const peers=all.map(i=>all.filter(j=>j!==i&&(row(i)===row(j)||col(i)===col(j)||box(i)===box(j))));
+const bits=m=>{let n=0;while(m){m&=m-1;n++}return n};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const cands=v=>all.map(i=>{if(v[i])return 0;let m=511;for(const p of peers[i])if(v[p])m&=~(1<<v[p]-1);return m});
+// 해를 limit개까지 센다. 마지막으로 찾은 해는 out에 담는다.
+function solve(b,limit,out){
+  const v=b.slice(),R=Array(9).fill(0),C=Array(9).fill(0),B=Array(9).fill(0);let n=0;
+  all.forEach(i=>{if(v[i]){const m=1<<v[i]-1;R[row(i)]|=m;C[col(i)]|=m;B[box(i)]|=m}});
+  (function go(){
+    let at=-1,mask=0,few=10;
+    for(let i=0;i<81;i++)if(!v[i]){const m=511&~(R[row(i)]|C[col(i)]|B[box(i)]),k=bits(m);if(k<few){few=k;at=i;mask=m;if(k<2)break}}
+    if(at<0){n++;if(out)v.forEach((x,i)=>out[i]=x);return}
+    for(const d of shuffle(nine.filter(d=>mask>>d&1))){
+      const m=1<<d;v[at]=d+1;R[row(at)]|=m;C[col(at)]|=m;B[box(at)]|=m;
+      go();
+      v[at]=0;R[row(at)]&=~m;C[col(at)]&=~m;B[box(at)]&=~m;
+      if(n>=limit)return;
+    }
+  })();
+  return n;
+}
+// 바로 확정되는 칸 하나를 이유와 함께 찾는다.
+function single(c){
+  for(let u=0;u<27;u++)for(let d=0;d<9;d++){
+    let at=-1,k=0;for(const i of units[u])if(c[i]>>d&1){at=i;k++}
+    if(k===1)return{i:at,d:d+1,why:['box','row','col'][u/9|0]};
+  }
+  const i=c.findIndex(m=>m&&!(m&m-1));
+  return i<0?null:{i,d:Math.log2(c[i])+1,why:'only'};
+}
+// 교차 제거와 두 칸 짝으로 후보를 줄인다.
+function reduce(c){
+  let hit=false;const cut=(i,m)=>{if(c[i]&m){c[i]&=~m;hit=true}};
+  for(const u of units){
+    for(let d=0;d<9;d++){
+      const s=u.filter(i=>c[i]>>d&1);if(s.length<2||s.length>3)continue;
+      for(const o of units)if(o!==u&&s.every(i=>o.includes(i)))o.forEach(i=>s.includes(i)||cut(i,1<<d));
+    }
+    for(const i of u)if(bits(c[i])===2){const j=u.find(j=>j>i&&c[j]===c[i]);if(j!==undefined){const m=c[i];u.forEach(k=>k!==i&&k!==j&&cut(k,m))}}
+  }
+  return hit;
+}
+// 0: 단순 추론만, 1: 교차 제거·짝 필요, 9: 그 이상
+function grade(b,max=1){
+  const c=cands(b);let left=b.filter(x=>!x).length,tier=0;
+  while(left){
+    const s=single(c);
+    if(s){c[s.i]=0;peers[s.i].forEach(p=>c[p]&=~(1<<s.d-1));left--}
+    else if(max<1||!reduce(c))return 9;
+    else tier=1;
+  }
+  return tier;
+}
+const spec={easy:[42,0],normal:[32,0],hard:[26,1],expert:[24,9]};
+function make(level){
+  const[goal,want]=spec[level];let best;const until=Date.now()+4000;
+  for(let t=0;t<60;t++){
+    const answer=[];solve(Array(81).fill(0),1,answer);
+    const p=answer.slice();let n=81;
+    for(const i of shuffle(nine.concat(all.slice(9,41)))){
+      const pair=i===40?[40]:[i,80-i];if(n-pair.length<goal)continue;
+      pair.forEach(k=>p[k]=0);
+      if(solve(p,2)!==1||want<9&&grade(p,want)>want)pair.forEach(k=>p[k]=answer[k]);else n-=pair.length;
+    }
+    const fair=want<9||logical(p);if(fair||!best)best={puzzle:p,answer};
+    if(fair&&grade(p)===want&&n<=goal+3||best&&want===9&&Date.now()>until)break;
+  }
+  return best;
+}
+
+// ───── 힌트: 답을 넣지 않고, 다음에 볼 곳과 근거를 찾는다 ─────
+const has=(c,i,d)=>c[i]>>d&1,sees=(i,j)=>peers[i].includes(j);
+const cut=(c,kills)=>kills.forEach(([i,m])=>c[i]&=~m);
+// 바로 확정되는 칸을 모두 모아 가장 알아보기 쉬운 것을 고른다.
+function bestSingle(v,c,sel){
+  const full=cands(v),list=[];
+  units.forEach((u,k)=>{
+    const empty=u.filter(i=>!v[i]),near=u.includes(sel)?-.5:0;
+    if(empty.length===1)return list.push({kind:'last',i:empty[0],u:k,score:near});
+    for(let d=0;d<9;d++){
+      const s=empty.filter(i=>has(c,i,d));if(s.length!==1)continue;
+      const memo=empty.some(i=>i!==s[0]&&has(full,i,d));
+      list.push({kind:'hidden',i:s[0],d:d+1,u:k,memo,score:(k<9?10:20)+empty.length+near+(memo?15:0)});
+    }
+  });
+  all.forEach(i=>{if(bits(c[i])===1){const memo=full[i]&~c[i];list.push({kind:'naked',i,memo,score:30+(i===sel?-5:0)+(memo?5:0)})}});
+  return list.sort((a,b)=>a.score-b.score)[0];
+}
+const combos=(a,k)=>k?a.flatMap((x,i)=>combos(a.slice(i+1),k-1).map(r=>[x,...r])):[[]];
+const naked=size=>(c,add)=>units.forEach((u,k)=>{
+  for(const s of combos(u.filter(i=>c[i]&&bits(c[i])<=size),size)){
+    const m=s.reduce((a,i)=>a|c[i],0);
+    if(bits(m)===size)add({kind:'group',u:k,cells:s,mask:m},u.filter(i=>!s.includes(i)),m);
+  }
+});
+const hidden=size=>(c,add)=>units.forEach((u,k)=>{
+  for(const ds of combos(nine.filter(d=>u.some(i=>has(c,i,d))),size)){
+    const m=ds.reduce((a,d)=>a|1<<d,0),s=u.filter(i=>c[i]&m);
+    if(s.length===size)add({kind:'hiddenSet',u:k,cells:s,mask:m},s,511&~m);
+  }
+});
+const fish=size=>(c,add)=>{for(const[base,line]of[[9,col],[18,row]])for(let d=0;d<9;d++){
+  const rows=nine.map(k=>units[base+k].filter(i=>has(c,i,d)));
+  for(const pick of combos(nine.filter(k=>rows[k].length>1&&rows[k].length<=size),size)){
+    const s=pick.flatMap(k=>rows[k]),lines=[...new Set(s.map(line))].sort();if(lines.length!==size)continue;
+    const o=base===9?18:9;
+    add({kind:'fish',us:pick.map(k=>base+k),os:lines.map(k=>o+k),cells:s,mask:1<<d},lines.flatMap(k=>units[o+k]).filter(i=>!s.includes(i)),1<<d);
+  }
+}};
+// 연결 고리. 후보 A가 답이 아니면 반드시 Z가 답이 되는 길을 찾는다.
+// A와 Z 중 하나는 참이므로, 둘 다와 함께 있을 수 없는 후보는 지워도 된다.
+// 후보는 칸*9+숫자(0~8) 번호로 나타낸다.
+function chains(c,add,found){
+  const strong={},weak={},on=[];
+  const tie=(a,b,u)=>{strong[a].push([b,u]);strong[b].push([a,u])};
+  all.forEach(i=>nine.forEach(d=>{if(has(c,i,d)){on.push(i*9+d);strong[i*9+d]=[]}}));
+  all.forEach(i=>{if(bits(c[i])===2){const[a,b]=nine.filter(d=>has(c,i,d));tie(i*9+a,i*9+b,-1)}});
+  units.forEach((u,k)=>nine.forEach(d=>{const s=u.filter(i=>has(c,i,d));if(s.length===2)tie(s[0]*9+d,s[1]*9+d,k)}));
+  for(const a of on){const i=a/9|0,d=a%9;weak[a]=new Set([...nine.filter(e=>e!==d&&has(c,i,e)).map(e=>i*9+e),...peers[i].filter(p=>has(c,p,d)).map(p=>p*9+d)])}
+  for(const a of on){
+    const off=new Map([[a,-1]]),yes=new Map();let edge=[a];
+    for(let len=1;edge.length;len++){
+      const next=[];
+      for(const f of edge)for(const[t,u]of strong[f]){
+        if(yes.has(t))continue;yes.set(t,[f,u]);
+        const kills={};for(const x of weak[a])if(x!==t&&(t===a||weak[t].has(x)))kills[x/9|0]|=1<<x%9;
+        const list=Object.entries(kills).map(([i,m])=>[+i,m]);
+        if(list.length)found.push({kind:'chain',a,z:t,len,kills:list,path(){
+          const links=[];for(let q=t;q>=0;){const[f,u]=yes.get(q);links.unshift({f,t:q,u});q=off.get(f)}return links}});
+        for(const x of weak[t])if(!off.has(x)){off.set(x,t);next.push(x)}
+      }
+      edge=next;
+    }
+  }
+}
+// 후보를 지우는 기법들. 쉬운 것부터 차례로 시도한다.
+const tactics=[
+  (c,add)=>units.forEach((u,k)=>{for(let d=0;d<9;d++){
+    const s=u.filter(i=>has(c,i,d));if(s.length<2||s.length>3)continue;
+    units.forEach((o,l)=>{if(l!==k&&s.every(i=>o.includes(i)))add({kind:'locked',u:k,o:l,cells:s,mask:1<<d},o.filter(i=>!s.includes(i)),1<<d)});
+  }}),
+  ...[2,3].map(naked),hidden(2),fish(2),
+  (c,add)=>{const two=all.filter(i=>bits(c[i])===2);for(const p of two){
+    for(const[a,b]of combos(two.filter(i=>sees(p,i)&&bits(c[i]&c[p])===1),2)){
+      const z=c[a]&c[b];
+      if(bits(z)===1&&!(z&c[p])&&bits(c[a]|c[b]|c[p])===3)add({kind:'xywing',i:p,cells:[p,a,b],mask:z},all.filter(i=>i!==p&&sees(i,a)&&sees(i,b)),z);
+    }
+  }},
+  hidden(3),naked(4),fish(3),chains,
+];
+// 후보 하나를 답이라고 두고, 바로 정해지는 칸을 이유와 함께 모순까지 따라간다.
+// 모순에 실제로 쓰인 칸만 차례로 돌려준다. 모순이 없으면 null.
+function refute(c0,i,d){
+  const c=c0.slice(),by={},set=new Map(),steps=[];let wave=[{i,d:d-1,why:-2}];
+  const gone=(cells,ds)=>cells.flatMap(j=>ds.filter(e=>has(c0,j,e)).map(e=>({i:j,d:e,by:by[j*9+e]})));
+  const back=(end)=>{
+    const need=new Set(),visit=k=>{if(!need.has(k)){need.add(k);steps[k].gone.forEach(g=>visit(g.by))}};
+    end.gone.forEach(g=>visit(g.by));need.add(0);
+    const keep=[...need].sort((a,b)=>a-b),at=new Map(keep.map((k,n)=>[k,n])),fix=s=>({...s,gone:s.gone.map(g=>({...g,by:at.get(g.by)}))});
+    return{steps:keep.map(k=>fix(steps[k])),end:fix(end)};
+  };
+  while(wave.length){
+    for(const s of wave){
+      if(set.has(s.i)||!has(c,s.i,s.d))continue;
+      const n=steps.length;
+      steps.push({...s,gone:s.why===-2?[]:s.why<0?gone([s.i],nine.filter(e=>e!==s.d)):gone(units[s.why].filter(j=>j!==s.i),[s.d])});
+      set.set(s.i,n);
+      nine.forEach(e=>{if(e!==s.d&&has(c,s.i,e))by[s.i*9+e]=n});c[s.i]=1<<s.d;
+      for(const p of peers[s.i])if(has(c,p,s.d)){c[p]&=~(1<<s.d);by[p*9+s.d]=n}
+    }
+    const ends=[];
+    all.forEach(j=>{if(c0[j]&&!c[j])ends.push({i:j,u:-1,gone:gone([j],nine)})});
+    units.forEach((u,k)=>nine.forEach(e=>{if(u.some(j=>has(c0,j,e))&&!u.some(j=>has(c,j,e)))ends.push({u:k,d:e,gone:gone(u,[e])})}));
+    if(ends.length)return ends.map(back).sort((a,b)=>a.steps.length-b.steps.length)[0];
+    wave=[];
+    all.forEach(j=>{if(!set.has(j)&&bits(c[j])===1)wave.push({i:j,d:Math.log2(c[j]),why:-1})});
+    units.forEach((u,k)=>nine.forEach(e=>{const s=u.filter(j=>has(c,j,e));if(s.length===1&&!set.has(s[0]))wave.push({i:s[0],d:e,why:k})}));
+  }
+  return null;
+}
+// 가정 없이 논리 기법만으로 끝까지 풀리는지 본다.
+function logical(b){
+  const c=cands(b);let left=b.filter(x=>!x).length;
+  while(left){
+    const s=single(c);
+    if(s){c[s.i]=0;peers[s.i].forEach(p=>c[p]&=~(1<<s.d-1));left--;continue}
+    if(reduce(c))continue;
+    let hit=false;
+    for(const t of tactics){
+      const found=[];t(c,(h,where,mask)=>{const kills=where.filter(i=>c[i]&mask).map(i=>[i,mask]);if(kills.length)found.push({kills})},found);
+      if(found.length){found.forEach(h=>cut(c,h.kills));hit=true;break}
+    }
+    if(!hit)return false;
+  }
+  return true;
+}
+function advise(v,notes,sel=-1){
+  const c=cands(v);
+  // 이미 메모에 반영한 제거는 끝난 일로 보고 다음으로 넘어간다.
+  const seen=k=>k.every(([i,m])=>notes[i]&&!(notes[i]&m));
+  for(let guard=0;guard<800;guard++){
+    const s=bestSingle(v,c,sel);if(s)return s;
+    let again=false;
+    for(const t of tactics){
+      const found=[];
+      t(c,(h,where,mask)=>{const kills=[...new Set(where)].filter(i=>c[i]&mask).map(i=>[i,c[i]&mask]);if(kills.length)found.push({...h,kills})},found);
+      if(!found.length)continue;
+      const old=found.filter(h=>seen(h.kills));
+      if(old.length){old.forEach(h=>cut(c,h.kills));again=true;break}
+      if(found[0].len){const n=Math.min(...found.map(h=>h.len));found.splice(0,found.length,...found.filter(h=>h.len===n))}
+      for(const h of found){const x=c.slice();cut(x,h.kills);h.opens=!!single(x)}
+      const h=found.find(h=>h.opens)||found[0];h.c=c;if(h.path)h.links=h.path();return h;
+    }
+    if(again)continue;
+    let h=null;
+    for(const i of all)if(c[i])for(let d=1;d<=9;d++)if(has(c,i,d-1)){
+      const kills=[[i,1<<d-1]];if(seen(kills)){const r=refute(c,i,d);if(r){cut(c,kills);again=true;break}continue}
+      const r=refute(c,i,d);if(!r)continue;
+      const score=r.steps.length+(bits(c[i])===2?0:.5);
+      if(!h||score<h.score)h={kind:'try',i,d,...r,score,kills};
+    }
+    if(again)continue;
+    if(h){const x=c.slice();cut(x,h.kills);h.opens=!!single(x);h.c=c;return h}
+    const i=all.filter(i=>c[i]).sort((a,b)=>bits(c[a])-bits(c[b]))[0];
+    return{kind:'split',i,c,kills:[]};
+  }
+}
+return{make,solve,grade,logical,cands,single,peers,row,col,box,units,advise};
+})();
+</script>
+<script>
+{
+const $=id=>document.getElementById(id),E=Engine;
+const L={easy:['쉬움','단순한 추론만으로 풀립니다'],normal:['보통','빈칸이 더 많습니다'],hard:['어려움','후보를 줄이는 추론이 필요합니다'],expert:['전문가','고급 추론까지 필요합니다']};
+const KEY='pencil-sudoku-v1',BEST='pencil-sudoku-best-v1';
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const best=load(BEST)||{};
+// v: 숫자, n: 메모 비트, past/next: 되돌리기 기록
+let S,paused=false,wait=false,H=null; // H: 보고 있는 힌트와 단계
+const fmt=t=>{const h=t/3600|0,m=String((t/60|0)%60).padStart(2,'0'),s=String(t%60).padStart(2,'0');return(h?h+':':'')+m+':'+s};
+const say=t=>$('msg').textContent=t;
+const save=()=>store(KEY,{...S,past:S.past.slice(-60)});
+const snap=()=>({v:S.v.slice(),n:S.n.slice()});
+const clash=i=>S.v[i]&&E.peers[i].some(p=>S.v[p]===S.v[i]);
+
+$('grid').innerHTML=S0().map(i=>`<button data-i="${i}" class="${i%9===2||i%9===5?'r ':''}${(i/9|0)===2||(i/9|0)===5?'b':''}"></button>`).join('');
+$('pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}">${d}<small></small></button>`).join('');
+function S0(){return[...Array(81).keys()]}
+$('cols').innerHTML=[1,2,3,4,5,6,7,8,9].map(k=>`<span>${k}열</span>`).join('');
+$('rows').innerHTML=[1,2,3,4,5,6,7,8,9].map(k=>`<span>${k}<br>행</span>`).join('');
+const cells=[...$('grid').children],pad=[...$('pad').children];
+
+// 점선 화살표. seen은 칸마다 지금 보이는 것: 큰 숫자면 -1, 메모면 비트.
+function arrows(list,seen){
+  const spot=(i,d)=>{const x=i%9,y=i/9|0;return seen[i]<0?[x+.5,y+.5,.33]:seen[i]>>d-1&1?[x+.03+.94*((d-1)%3+.5)/3,y+.03+.94*((d-1)/3|0)/3+.94/6,.17]:null};
+  const done=new Set();
+  $('arrows').lastElementChild.innerHTML=list.map(([i,d,j,e,k])=>{
+    const a=spot(i,d),b=spot(j,e);if(i===j||!a||!b)return'';
+    const id=[a,b].join();if(done.has(id))return'';done.add(id);
+    const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy),bend=Math.min(.32,n*.12),f=Math.min(1,(n-.2)/(a[2]+b[2]));
+    const cx=(a[0]+b[0])/2-dy/n*bend,cy=(a[1]+b[1])/2+dx/n*bend;
+    const trim=p=>{const q=Math.hypot(cx-p[0],cy-p[1]),r=p[2]*f;return(p[0]+(cx-p[0])/q*r).toFixed(3)+' '+(p[1]+(cy-p[1])/q*r).toFixed(3)};
+    const path=`M${trim(a)}Q${cx.toFixed(3)} ${cy.toFixed(3)} ${trim(b)}`;
+    return`<path class="halo" d="${path}"/><path class="${k}" marker-end="url(#m${k})" d="${path}"/>`}).join('');
+}
+function draw(){
+  if(S.pick&&S.v.filter(x=>x===S.pick).length>8)S.pick=0;
+  const{v,n,g,a,sel}=S,cur=S.bolt&&S.pick||v[sel],h=H&&H.steps[H.k],seen=[],inn=(k,i)=>h&&h[k]?.includes(i);
+  cells.forEach((el,i)=>{
+    const bad=!g[i]&&v[i]&&($('check').checked?v[i]!==a[i]:clash(i)),t=(k,on)=>el.classList.toggle(k,!!on);
+    t('given',g[i]);t('bad',bad);t('sel',i===sel&&!h?.ghost);t('same',!h&&cur&&v[i]===cur);t('peer',!h&&E.peers[sel].includes(i));
+    t('hint',h);t('hz',inn('zone',i));t('hs',inn('src',i));t('hf',inn('focus',i));t('hx',inn('out',i));
+    const kill=h?.kill?.find(k=>k[0]===i)?.[1]||0,keep=inn('focus',i)&&h.keep||0,drop=(h?.drop||[]).reduce((x,k)=>k[0]===i?x|k[1]:x,0),gi=h?.ghost?h.ghost.findIndex(k=>k[0]===i):-1,m=keep||inn('show',i)?H.c[i]|kill:n[i];
+    seen[i]=v[i]||gi>=0?-1:m;t('hg',gi>=0);
+    el.innerHTML=v[i]||(gi>=0?`<span class="ghost">${h.ghost[gi][1]}</span>`:m?`<span class="notes">${[1,2,3,4,5,6,7,8,9].map(d=>`<span class="${kill>>d-1&1?'kill':drop>>d-1&1?'drop':keep>>d-1&1?'keep':d===cur?'on':''}">${m>>d-1&1?d:''}</span>`).join('')}</span>`:'');
+    const memo=[1,2,3,4,5,6,7,8,9].filter(d=>n[i]>>d-1&1).join(', ');
+    el.setAttribute('aria-label',`${E.row(i)+1}행 ${E.col(i)+1}열, ${v[i]?v[i]+(g[i]?', 문제 숫자':bad?', 틀림':''):gi>=0?'설명 속 숫자 '+h.ghost[gi][1]:memo?'메모 '+memo:'빈칸'}`);
+    el.tabIndex=i===sel?0:-1;
+    if(i===sel)el.setAttribute('aria-current','true');else el.removeAttribute('aria-current');
+  });
+  arrows(h?.arrows||[],seen);
+  $('rows').hidden=$('cols').hidden=!h||paused;
+  const spot=h?h.focus||[]:[];
+  [['rows',E.row],['cols',E.col]].forEach(([id,f])=>[...$(id).children].forEach((el,k)=>el.classList.toggle('now',spot.some(i=>f(i)===k))));
+  const off=paused||S.done;
+  pad.forEach((el,k)=>{const r=9-v.filter(x=>x===k+1).length;el.lastChild.textContent=r+'개';el.style.visibility=r>0?'':'hidden';el.disabled=off;el.classList.toggle('pick',!!S.bolt&&S.pick===k+1);el.setAttribute('aria-label',`${k+1}, ${r>0?r+'개 남음':'모두 채움'}`)});
+  $('lv').textContent=L[S.level][0];$('time').textContent=fmt(S.t);
+  $('bolt').setAttribute('aria-checked',!!S.bolt);
+  $('note').setAttribute('aria-pressed',!!S.memo);
+  $('undo').disabled=off||!S.past.length;$('redo').disabled=off||!S.next.length;
+  $('hint').disabled=$('erase').disabled=$('note').disabled=off;
+  $('pause').disabled=S.done;$('pause').textContent=paused?'계속':'멈춤';
+  $('coach').hidden=!h||paused;
+  if(h){
+    const end=H.k===H.steps.length-1;
+    $('ct').textContent=H.steps.length>1?`${H.name} (${H.k+1}/${H.steps.length}단계)`:H.name;$('cx').textContent=h.t;
+    $('cprev').hidden=!H.k;$('cnext').hidden=end;$('cfill').hidden=!H.fill;
+  }
+  $('cover').hidden=!paused;$('grid').inert=paused;
+}
+function commit(before){S.past.push(before);S.next=[];after()}
+function after(){
+  follow();
+  if(S.v.every((x,i)=>x===S.a[i]))win();
+  else if(S.v.every(x=>x))say('다 채웠지만 틀린 숫자가 있습니다. 힌트를 누르면 어디인지 알려 드립니다.');
+  if(!S.done)advance();
+  save();draw();
+}
+function place(i,d){
+  S.v[i]=d;S.n[i]=0;
+  E.peers[i].forEach(p=>S.n[p]&=~(1<<d-1)); // 같은 줄·상자의 메모 정리
+}
+function input(d){
+  const i=S.sel;if(paused||S.done)return;
+  if(S.g[i])return say('문제로 주어진 숫자는 바꿀 수 없습니다.');
+  const b=snap();say('');
+  if(S.memo){if(S.v[i])return say('메모하려면 먼저 숫자를 지워 주세요.');S.n[i]^=1<<d-1}
+  else if(S.v[i]===d)S.v[i]=0;
+  else place(i,d);
+  commit(b);
+}
+function erase(){const i=S.sel;if(paused||S.done||S.g[i]||!S.v[i]&&!S.n[i])return;const b=snap();S.v[i]=S.n[i]=0;say('');commit(b)}
+function travel(from,to){if(paused||S.done||!S[from].length)return;S[to].push(snap());Object.assign(S,S[from].pop());say('');after()}
+const undo=()=>travel('past','next'),redo=()=>travel('next','past');
+// 틀린 숫자가 있으면 그 칸을 짚고 true를 돌려준다.
+function wrongFirst(){
+  const wrong=S.v.findIndex((x,i)=>x&&x!==S.a[i]);
+  if(wrong<0)return false;
+  S.sel=wrong;draw();say(`${E.row(wrong)+1}행 ${E.col(wrong)+1}열의 숫자(${S.v[wrong]})가 틀렸습니다. 먼저 고쳐 보세요.`);return true;
+}
+function fillNotes(){
+  if(paused||S.done||wrongFirst())return;
+  const c=E.cands(S.v);
+  if(c.every((m,i)=>m===S.n[i]))return say('빈칸의 메모가 이미 모두 채워져 있습니다.');
+  const b=snap();H=null;S.n=c;S.hints++;say('빈칸마다 들어갈 수 있는 숫자를 메모로 채웠습니다.');commit(b);
+}
+// 받침에 맞춰 조사를 붙인다. 숫자는 읽는 소리를 따른다.
+const J=(w,a,b)=>{const x=String(w).slice(-1),k=/\d/.test(x)?'013678'.includes(x):(x.charCodeAt(0)-44032)%28>0;return w+(k?a:b)};
+const list=m=>[1,2,3,4,5,6,7,8,9].filter(d=>m>>d-1&1);
+const at=i=>`${E.row(i)+1}행 ${E.col(i)+1}열`;
+const place3=['왼쪽 위','가운데 위','오른쪽 위','왼쪽 가운데','한가운데','오른쪽 가운데','왼쪽 아래','가운데 아래','오른쪽 아래'];
+const unit=u=>u<9?place3[u]+' 상자':`${u%9+1}번째 ${u<18?'가로줄':'세로줄'}`;
+const many={2:'두',3:'세',4:'네'};
+// 두 칸이 함께 속한 곳
+const link=(i,j)=>E.row(i)===E.row(j)?'가로줄':E.col(i)===E.col(j)?'세로줄':'상자';
+// 찾은 힌트를 단계별 설명으로 바꾼다. 정답 숫자를 칸과 함께 말하지 않는다.
+function explain(h){
+  const U=h.u===undefined?'':unit(h.u),zone=h.u===undefined?[]:E.units[h.u],v=S.v,D=h.mask?list(h.mask):[h.d],ds=D.join(', ');
+  const none='바로 채울 수 있는 칸은 없으니 후보를 줄일 차례입니다. ';
+  const tail=h.opens?' 지우고 나면 새로 채울 수 있는 칸이 생깁니다.':' 이렇게 후보를 줄이면 다음 실마리가 보입니다.';
+  // 지워지는 메모마다, 그 숫자를 가진 가장 가까운 칸에서 화살표를 긋는다.
+  const far=(i,j)=>Math.hypot(E.row(i)-E.row(j),E.col(i)-E.col(j));
+  const cuts=(h.kills&&h.cells||[]).length?h.kills.flatMap(([j,m])=>list(m).flatMap(d=>{
+    const from=h.cells.filter(i=>h.c[i]>>d-1&1&&E.peers[j].includes(i)).sort((a,b)=>far(a,j)-far(b,j));
+    return(h.kind==='xywing'?from.filter(i=>i!==h.cells[0]):from.slice(0,1)).map(i=>[i,d,j,d,'no'])})):[];
+  const kill={focus:h.cells,keep:h.mask,kill:h.kills,zone,arrows:h.kind==='hiddenSet'?[]:cuts};
+  if(h.kind==='last')return['마지막 한 칸',[
+    {t:`${J(U,'을','를')} 살펴보세요. 빈칸이 하나만 남았습니다.`,zone},
+    {t:'1부터 9까지 차례로 짚어 보세요. 여기에 아직 없는 숫자 하나가 그 빈칸의 답입니다.',zone,focus:[h.i]}]];
+  if(h.kind==='hidden'){
+    const out=zone.filter(i=>!v[i]&&i!==h.i),src=[...new Set(out.flatMap(i=>E.peers[i].filter(p=>v[p]===h.d)))];
+    return['들어갈 자리가 하나뿐인 숫자',[
+      {t:`${J(U,'을','를')} 살펴보세요. 어떤 숫자는 들어갈 수 있는 자리가 한 곳뿐입니다.`,zone},
+      {t:`숫자 ${h.d}에 주목하세요. 이곳에는 아직 ${J(h.d,'이','가')} 없습니다. 빈칸 ${out.length+1}곳 중 어디에 들어갈 수 있을까요?`,zone},
+      {t:`${src.length?`진하게 칠한 ${J(h.d,'과','와')} 같은 줄이나 상자에는 ${J(h.d,'을','를')} 또 넣을 수 없습니다. `:''}${h.memo?`메모에서 ${J(h.d,'을','를')} 이미 지운 칸도 제외합니다. `:''}빗금 친 칸을 빼고 남는 자리를 찾아 직접 채워 보세요.`,zone,src,out}]];
+  }
+  if(h.kind==='naked'){
+    const groups=[['가로줄',9+E.row(h.i)],['세로줄',18+E.col(h.i)],['상자',E.box(h.i)]].map(([w,u])=>[w,E.units[u].map(i=>v[i]).filter(Boolean).sort().join(', ')]).filter(x=>x[1]);
+    return['들어갈 숫자가 하나뿐인 칸',[
+      {t:`${J(at(h.i),'을','를')} 살펴보세요. 이 칸에 들어갈 수 있는 숫자는 하나뿐입니다.`,focus:[h.i]},
+      {t:'이 칸과 같은 가로줄, 세로줄, 상자에 있는 숫자는 쓸 수 없습니다. 1부터 차례로 지워 보세요.',focus:[h.i],zone:E.peers[h.i]},
+      {t:`이미 있는 숫자는 ${groups.map(([w,x])=>`${w}에 ${x}`).join(' / ')}입니다.${h.memo?` 메모에서 이미 지운 ${list(h.memo).join(', ')}도 제외합니다.`:''} 어디에도 없는 숫자 하나가 답입니다.`,focus:[h.i],src:E.peers[h.i].filter(p=>v[p])}]];
+  }
+  if(h.kind==='locked')return['한 줄에 묶인 후보',[
+    {t:none+`${unit(h.u)}에서 숫자 ${h.d||D[0]}의 메모가 어디에 있는지 보세요.`,zone},
+    {t:`이곳에서 ${J(D[0],'은','는')} 표시한 칸에만 들어갈 수 있습니다. 그런데 그 칸들은 모두 ${unit(h.o)}에도 속합니다.`,zone,focus:h.cells,keep:h.mask},
+    {t:`어느 칸이 되든 ${unit(h.o)}의 ${J(D[0],'은','는')} 표시한 칸 중 하나입니다. 그러니 ${unit(h.o)}의 다른 칸에서 붉은 ${J(D[0],'을','를')} 메모에서 지워 보세요.`+tail,...kill,zone:E.units[h.o]}]];
+  if(h.kind==='group'){const k=many[h.cells.length];return[`${k} 칸이 나눠 갖는 숫자`,[
+    {t:none+`${J(U,'을','를')} 보고, 후보가 적은 ${k} 칸을 찾아보세요.`,zone},
+    {t:`표시한 ${k} 칸의 후보를 모두 모으면 ${ds}뿐입니다. 이 숫자들은 이 ${k} 칸이 하나씩 나눠 가져야 합니다.`,zone,focus:h.cells,keep:h.mask},
+    {t:`그러니 ${U}의 다른 칸에는 ${ds}이(가) 들어갈 수 없습니다. 붉은 메모를 지워 보세요.`.replace(/(\d)이\(가\)/,(_,d)=>J(d,'이','가'))+tail,...kill}]]}
+  if(h.kind==='hiddenSet'){const W=many[D.length];return[`${W} 칸에만 숨은 숫자`,[
+    {t:none+`${U}에서 똑같은 ${W} 칸에만 나오는 숫자 ${W} 개를 찾아보세요.`,zone},
+    {t:`${J(ds,'은','는')} 이곳에서 표시한 ${W} 칸에만 들어갈 수 있습니다.`,zone,focus:h.cells,keep:h.mask},
+    {t:`이 숫자 ${W} 개가 ${W} 칸을 모두 차지하므로 그 칸들에 다른 숫자는 올 수 없습니다. 붉은 메모를 지워 보세요.`+tail,...kill}]]}
+  if(h.kind==='fish'){const o=h.us[0]<18?'세로줄':'가로줄',n=many[h.us.length],both=h.us.flatMap(u=>E.units[u]),two=h.us.length===2;return[two?'X윙 (사각형 모양 후보)':'황새치 (세 줄에 갇힌 숫자)',[
+    {t:none+`${h.us.map(unit).join(', ')}에서 숫자 ${D[0]}의 메모를 비교해 보세요.`,zone:both},
+    {t:`${n} 줄에서 ${J(D[0],'이','가')} 들어갈 자리는 모두 ${h.os.map(unit).join(', ')} 안에만 있습니다.`,zone:both,focus:h.cells,keep:h.mask},
+    {t:`${n} 줄에 ${J(D[0],'이','가')} 하나씩 들어가야 하니, ${D[0]} ${n} 개가 ${o} ${n} 줄을 하나씩 차지합니다. 그 ${o}의 다른 칸에서 붉은 ${J(D[0],'을','를')} 지워 보세요.`+tail,...kill,zone:both}]]}
+  if(h.kind==='xywing'){const[p,a,b]=h.cells,[x,y]=list(h.c[p]),keep=511;return['XY윙 (세 칸 연결)',[
+    {t:none+`후보가 둘뿐인 ${J(at(p),'을','를')} 중심으로 살펴보세요.`,focus:[p],keep},
+    {t:`중심 칸의 후보는 ${J(x,'과','와')} ${y}입니다. 중심과 만나는 표시한 두 칸은 이 중 하나씩과 ${J(D[0],'을','를')} 후보로 갖습니다.`,focus:h.cells,keep,arrows:[a,b].flatMap(w=>[x,y].filter(d=>h.c[w]>>d-1&1).map(d=>[p,d,w,d,'no']))},
+    {t:`중심이 ${x}이든 ${y}이든 나머지 두 칸 중 하나는 ${J(D[0],'이','가')} 됩니다. 그러니 두 칸 모두와 만나는 칸에서 붉은 ${J(D[0],'을','를')} 지워 보세요.`+tail,focus:h.cells,keep:h.mask,kill:h.kills,arrows:cuts}]]}
+  if(h.kind==='chain')return chainSteps(h,none,tail);
+  if(h.kind==='try')return trySteps(h,none,tail);
+  return['경우를 나눠 보기',[
+    {t:none+`이 자리는 간단한 기법으로 풀리지 않습니다. 후보가 가장 적은 ${at(h.i)}부터 살펴보세요.`,focus:[h.i],keep:511},
+    {t:'이 칸의 후보를 하나씩 넣었다고 치고 끝까지 따라가, 모순이 생기는 후보를 메모에서 지워 보세요.',focus:[h.i],keep:511}]];
+}
+const cell=x=>x/9|0,num=x=>x%9+1;
+// 연결 고리: A가 답인 경우와 아닌 경우를 모두 따라가 공통된 결론을 보인다.
+function chainSteps(h,none,tail){
+  const A=cell(h.a),a=num(h.a),L=h.links,hit=h.kills.map(k=>k[0]);
+  const red=h.kills.length<4?h.kills.map(([i,m])=>`${at(i)}의 ${list(m).join(', ')}`).join(', '):'붉게 표시한 후보';
+  // 후보 x가 답일 때 붉은 후보가 지워지는 이유
+  const why=x=>{const i=cell(x),d=num(x),r=[];
+    if(hit.includes(i))r.push(`${at(i)}에는 ${d}만 남아 다른 후보가 빠지고`);
+    const far=hit.filter(j=>j!==i);if(far.length)r.push(`${far.map(j=>`${at(j)}(같은 ${link(i,j)})`).join(', ')}에는 ${J(d,'이','가')} 또 올 수 없고`);
+    return r.join(', ').replace(/빠지고$/,'빠집니다').replace(/없고$/,'없습니다')};
+  const show=[...new Set([A,...L.flatMap(l=>[cell(l.f),cell(l.t)]),...hit])],loop=h.a===h.z;
+  const hits=x=>h.kills.filter(([j,m])=>j!==cell(x)&&m>>num(x)-1&1).map(([j])=>[cell(x),num(x),j,num(x),'no']);
+  const steps=[{t:none+`${at(A)}의 숫자 ${a}에 주목하세요. 이 칸은 ${a}이거나 ${a}이 아니거나 둘 중 하나입니다. 두 경우를 모두 따져 보면 똑같이 나오는 결론이 있습니다.`.replace(`${a}이거나 ${a}이 아니`,`${J(a,'이','')}거나 ${J(a,'이','가')} 아니`),focus:[A],show:[A]}];
+  steps.push({t:`경우 1. ${J(at(A),'이','가')} ${J(a,'이라','라')}면: ${why(h.a)}.`.replace('..','.'),focus:[A],show,ghost:[[A,a]],drop:h.kills,arrows:hits(h.a)});
+  const ghost=[],drop=[];
+  L.forEach((l,k)=>{
+    const F=cell(l.f),f=num(l.f),T=cell(l.t),t=num(l.t);let s;
+    if(!k)s=`경우 2. ${J(at(A),'이','가')} ${J(a,'이','가')} 아니라면: `;
+    else{const p=L[k-1].t,P=cell(p),q=num(p);
+      s=P===F?`${at(P)}에 ${J(q,'이','가')} 들어가니 같은 칸의 ${J(f,'은','는')} 빠집니다. `:`${J(at(P),'이','가')} ${J(q,'이','')}니 같은 ${link(P,F)}의 ${at(F)}에는 ${J(f,'이','가')} 올 수 없습니다. `}
+    s+=l.u<0?`${at(F)}의 후보는 ${J(Math.min(f,t),'과','와')} ${Math.max(f,t)}뿐이니 이 칸은 ${t}입니다.`
+      :`${unit(l.u)}에서 ${J(f,'이','가')} 들어갈 곳은 ${J(at(F),'과','와')} ${at(T)}뿐이니 ${J(at(T),'이','가')} ${t}입니다.`;
+    const lines=[[F,f,T,t,'yes']];if(k){const p=L[k-1].t;lines.push([cell(p),num(p),F,f,l.u<0?'yes':'no'])}
+    drop.push([F,1<<f-1]);ghost.push([T,t]);
+    steps.push({t:s,focus:[...new Set([F,T])],zone:l.u<0?[]:E.units[l.u],show,ghost:ghost.slice(),drop:drop.slice(),arrows:lines});
+  });
+  const Z=cell(h.z),z=num(h.z);
+  if(loop)steps.push({t:`${J(a,'이','가')} 아니라고 해도 결국 ${J(at(A),'은','는')} ${J(a,'이','가')} 됩니다. 두 경우의 결론이 같으니 ${red}은(는) 답이 될 수 없습니다. 붉은 메모를 지워 보세요.`.replace(/(\S)은\(는\)/,(_,x)=>J(x,'은','는'))+tail,focus:[A],show,kill:h.kills,arrows:hits(h.a)});
+  else{
+    steps.push({t:`경우 2의 끝에서 ${J(at(Z),'은','는')} ${J(z,'이','가')} 됩니다. 그러면 ${why(h.z)}. 경우 1과 같은 후보가 지워졌습니다.`.replace('..','.'),focus:[Z],show,ghost:ghost.slice(),drop:h.kills,arrows:hits(h.z)});
+    steps.push({t:`정리하면 ${J(at(A),'이','가')} ${a}이거나 ${J(at(Z),'이','가')} ${z}입니다. 어느 쪽이든 ${red}은(는) 답이 될 수 없습니다. 붉은 메모를 지워 보세요.`.replace(`${a}이거나`,`${J(a,'이','')}거나`).replace(/(\S)은\(는\)/,(_,x)=>J(x,'은','는'))+tail,focus:[...new Set([A,Z])],show,kill:h.kills,arrows:[...hits(h.a),...hits(h.z)]});
+  }
+  const one=new Set([h.a,...L.flatMap(l=>[l.f,l.t])].map(num)).size===1;
+  return[one?`숫자 ${a}의 연결 고리`:'연결 고리 (둘 중 하나는 참)',steps];
+}
+// 모순으로 지우기: 정해지는 칸마다 어떤 후보가 왜 빠졌는지 말한다.
+function trySteps(h,none,tail){
+  const Q=h.steps,A=at(h.i),show=[...new Set([...Q.map(s=>s.i),...(h.end.u<0?[h.end.i]:E.units[h.end.u].filter(i=>h.c[i]))])];
+  const because=g=>{const s=Q[g.by];return s.i===g.i?`이미 ${s.d+1}`:`같은 ${link(s.i,g.i)}의 ${at(s.i)}에 ${s.d+1}`};
+  const digits=g=>g.map(x=>`${x.d+1}(${because(x)})`).join(', '),places=g=>g.map(x=>`${at(x.i)}(${because(x)})`).join(', ');
+  const pull=(g,k)=>g.map(x=>[Q[x.by].i,Q[x.by].d+1,x.i,x.d+1,k]);
+  const drops=g=>g.map(x=>[x.i,1<<x.d]),ghost=[],drop=[];
+  const steps=[{t:none+`앞의 기법으로는 지울 후보가 없어, 답이 아님을 증명할 후보 하나를 고릅니다. ${A}의 ${J(h.d,'이','가')} 답이라면 어떻게 되는지 차례로 따라가 보겠습니다.`,focus:[h.i],show,ghost:[[h.i,h.d]]}];
+  Q.forEach((s,k)=>{
+    ghost.push([s.i,s.d+1]);if(!k)return;
+    drop.push(...drops(s.gone));
+    steps.push({t:s.why<0?`${at(s.i)}에서 빠지는 후보: ${digits(s.gone)}. 남는 숫자는 ${s.d+1}뿐이니 이 칸은 ${s.d+1}입니다.`
+      :`${unit(s.why)}에서 ${J(s.d+1,'이','가')} 들어갈 수 없게 된 칸: ${places(s.gone)}. 남는 자리는 ${at(s.i)}뿐이니 이 칸이 ${s.d+1}입니다.`,
+      focus:[s.i],src:[...new Set(s.gone.map(g=>Q[g.by].i))],zone:s.why<0?[]:E.units[s.why],show,ghost:ghost.slice(),drop:drop.slice(),arrows:[...pull(s.gone,s.why<0?'yes':'no'),...(s.why<0?[]:s.gone.filter(g=>!ghost.some(x=>x[0]===g.i)).map(g=>[g.i,g.d+1,s.i,s.d+1,'yes']))]});
+  });
+  const e=h.end;
+  steps.push(e.u<0?{t:`모순입니다. ${at(e.i)}의 후보가 모두 빠집니다: ${digits(e.gone)}. 이 칸에 넣을 숫자가 없습니다.`,focus:[e.i],show,ghost,drop:[...drop,...drops(e.gone)],src:[...new Set(e.gone.map(g=>Q[g.by].i))],arrows:pull(e.gone,'no')}
+    :{t:`모순입니다. ${unit(e.u)}에서 ${J(e.d+1,'이','가')} 들어갈 자리가 모두 없어집니다: ${places(e.gone)}.`,zone:E.units[e.u],show,ghost,drop:[...drop,...drops(e.gone)],src:[...new Set(e.gone.map(g=>Q[g.by].i))],arrows:pull(e.gone,'no')});
+  steps.push({t:`${A}에 ${J(h.d,'을','를')} 넣으면 반드시 모순이 생기니 ${J(h.d,'은','는')} 이 칸의 답이 아닙니다. 붉은 메모를 지워 보세요.`+tail,focus:[h.i],show:[h.i],kill:h.kills});
+  return['모순으로 지우기 (귀류법)',steps];
+}
+function hint(){
+  if(paused||S.done||wrongFirst())return;
+  const h=E.advise(S.v,S.n,S.sel),single=['last','hidden','naked'].includes(h.kind);
+  if(!single&&S.v.some((x,i)=>!x&&!S.n[i]))
+    H={name:'먼저 메모 채우기',fill:true,steps:[{t:'바로 채울 수 있는 칸은 없습니다. 이제 메모를 비교해 후보를 줄일 차례이니, 비어 있는 칸의 메모부터 채워 보세요.'}]};
+  else{const[name,steps]=explain(h);H={...h,name,steps,goal:single?h.i:h.kills.map(k=>k[0]).find(i=>{const m=h.kills.reduce((m,k)=>k[0]===i?m&~k[1]:m,h.c[i]);return m&&!(m&m-1)})??-1}}
+  H.k=0;H.v=S.v.slice();S.hints++;say('');save();draw();$('coach').scrollIntoView({block:'nearest'});
+}
+function step(n){if(!H||!H.steps[H.k+n])return;H.k+=n;const w=H.steps[H.k].kill?.[0];if(w)S.sel=w[0];draw();$('coach').scrollIntoView({block:'nearest'})}
+function endHint(){H=null;draw()}
+// 판이 바뀌면 힌트를 끝낼지 정한다.
+function follow(){
+  if(!H)return;
+  if(H.goal>=0&&S.v[H.goal]===S.a[H.goal]){H=null;say('맞습니다! 잘 찾으셨습니다.')}
+  else if(S.v.some((x,i)=>x!==H.v[i]&&i!==H.goal))H=null;
+  else if(H.kills?.length&&H.kills.every(([i,m])=>S.n[i]&&!(S.n[i]&m))){H=null;say('좋습니다. 후보를 잘 줄였습니다. 이어서 풀어 보세요.')}
+}
+function fillEmpty(){const b=snap(),c=E.cands(S.v);S.n=S.n.map((m,i)=>S.v[i]?0:m||c[i]);H=null;say('빈칸의 메모를 채웠습니다. 힌트를 다시 누르면 이어서 설명합니다.');commit(b)}
+function win(){
+  S.done=true;S.past=[];S.next=[];H=null;
+  const old=best[S.level],rec=!S.hints&&(!old||S.t<old);
+  if(rec){best[S.level]=S.t;store(BEST,best)}
+  say('완성했습니다!');
+  menu('완성했습니다!',`${L[S.level][0]} 퍼즐을 ${fmt(S.t)}에 풀었습니다. ${S.hints?`힌트를 ${S.hints}번 써서 최고 기록에는 넣지 않았습니다.`:rec?'최고 기록입니다!':`최고 기록은 ${fmt(old)}입니다.`}`);
+}
+function menu(title='새 게임',text='난이도를 고르면 지금 퍼즐은 사라집니다.'){
+  $('mt').textContent=title;$('mp').textContent=text;
+  $('levels').innerHTML=Object.keys(L).map(k=>`<button class="btn" data-l="${k}"><span>${L[k][0]}<small>${L[k][1]}</small></span><em>${best[k]?'최고 '+fmt(best[k]):''}</em></button>`).join('');
+  if(!$('menu').open)$('menu').showModal();
+}
+function fresh(level){
+  const{puzzle:g,answer:a}=E.make(level);
+  S={level,g,a,v:g.slice(),n:Array(81).fill(0),t:0,sel:g.indexOf(0),memo:false,bolt:!!S?.bolt,pick:0,hints:0,done:false,past:[],next:[]};
+  paused=false;H=null;say('빈칸을 고르고 숫자를 누르세요.');save();draw();
+}
+function setPause(p){if(S.done)return;paused=p;save();draw()}
+// 번개 모드: 고른 숫자를 누르는 칸마다 넣는다. 숫자가 있는 칸을 누르면 그 숫자로 바꾼다.
+function tap(i){
+  pick(i);if(!S.bolt||paused||S.done)return;
+  if(S.v[i]){S.pick=S.v[i];draw()}
+  else if(S.pick)input(S.pick);
+  else say('먼저 숫자를 고르세요.');
+}
+function digit(d){
+  if(!S.bolt)return input(d);
+  if(paused||S.done)return;
+  if(S.v.filter(x=>x===d).length>8)return;
+  S.pick=d;say(`빈칸을 누르면 ${J(d,'이','가')} ${S.memo?'메모로 적힙니다':'들어갑니다'}.`);save();draw();
+}
+// 고른 숫자를 다 채우면 아직 남은 다음 숫자로 넘어간다. 9 다음은 1이다.
+function advance(){
+  const full=d=>S.v.filter(x=>x===d).length>8,was=S.pick;
+  if(!S.bolt||!was||!full(was))return;
+  S.pick=[1,2,3,4,5,6,7,8].map(k=>(was-1+k)%9+1).find(d=>!full(d))||0;
+  if(S.pick&&!$('msg').textContent)say(`${J(was,'을','를')} 모두 채워 다음 숫자 ${J(S.pick,'을','를')} 골랐습니다.`);
+}
+function toggleBolt(){
+  S.bolt=!S.bolt;S.pick=S.bolt?S.v[S.sel]:0;
+  say(S.bolt?'번개 모드를 켰습니다. 숫자를 고른 뒤 빈칸을 계속 누르세요.':'번개 모드를 껐습니다.');save();draw();
+}
+function pick(i){S.sel=i;draw();cells[i].focus({preventScroll:true})}
+
+$('grid').onclick=e=>{const b=e.target.closest('button');if(b)tap(+b.dataset.i)};
+$('pad').onclick=e=>{const b=e.target.closest('button');if(b)digit(+b.dataset.d)};
+$('note').onclick=()=>{S.memo=!S.memo;draw()};
+$('gear').onclick=()=>$('conf').showModal();$('noconf').onclick=()=>$('conf').close();$('bolt').onclick=toggleBolt;$('erase').onclick=erase;$('undo').onclick=undo;$('redo').onclick=redo;$('hint').onclick=()=>$('help').showModal();
+$('cnext').onclick=()=>step(1);$('cprev').onclick=()=>step(-1);$('cend').onclick=endHint;$('cfill').onclick=fillEmpty;
+$('one').onclick=()=>{$('help').close();hint()};$('fill').onclick=()=>{$('help').close();fillNotes()};$('nohelp').onclick=()=>$('help').close();
+$('new').onclick=()=>menu();$('close').onclick=()=>$('menu').close();
+$('pause').onclick=()=>setPause(!paused);$('resume').onclick=()=>setPause(false);
+$('check').onchange=()=>{store(KEY+'-check',$('check').checked);draw()};
+$('levels').onclick=e=>{
+  const b=e.target.closest('button');if(!b||wait)return;wait=true;$('mp').textContent='퍼즐을 만드는 중입니다…';
+  setTimeout(()=>{fresh(b.dataset.l);wait=false;$('menu').close()},30);
+};
+$('again').onclick=()=>{Object.assign(S,{v:S.g.slice(),n:Array(81).fill(0),t:0,hints:0,done:false,past:[],next:[]});paused=false;H=null;say('처음부터 다시 시작합니다.');save();draw();$('menu').close()};
+addEventListener('keydown',e=>{
+  if($('menu').open||$('help').open||$('conf').open||e.altKey||!S)return;
+  const k=e.key.toLowerCase(),z=e.code==='KeyZ',mod=e.metaKey||e.ctrlKey;
+  if(mod){if(z){e.preventDefault();e.shiftKey?redo():undo()}else if(e.code==='KeyY'){e.preventDefault();redo()}return}
+  const mv={arrowup:-9,arrowdown:9,arrowleft:-1,arrowright:1}[k];
+  if(mv){if(paused)return;e.preventDefault();const r=E.row(S.sel),c=E.col(S.sel);pick(Math.abs(mv)===9?(r+mv/9+9)%9*9+c:r*9+(c+mv+9)%9)}
+  else if(/^[1-9]$/.test(k))digit(+k);
+  else if(['backspace','delete','0'].includes(k)){e.preventDefault();erase()}
+  else if(e.code==='KeyN'&&!paused&&!S.done){S.memo=!S.memo;draw()}
+  else if(e.code==='KeyH'){if(!H)hint();else if(H.steps[H.k+1])step(1)}
+  else if(k==='escape'&&H)endHint();
+  else if(e.code==='KeyB')toggleBolt();
+  else if(e.code==='KeyM')fillNotes();
+});
+setInterval(()=>{if(S&&!paused&&!S.done&&!document.hidden&&!$('menu').open){S.t++;$('time').textContent=fmt(S.t);if(S.t%5===0)save()}},1000);
+addEventListener('pagehide',()=>S&&save());
+
+const ok=s=>s&&L[s.level]&&[s.g,s.a,s.v,s.n].every(x=>Array.isArray(x)&&x.length===81);
+function start(d){
+  if(load(KEY+'-check')===false)$('check').checked=false;
+  const s=ok(d?.S)?d.S:load(KEY);
+  if(ok(s)&&!s.done){S={...s,past:s.past||[],next:s.next||[]};paused=!!d?.paused;say('하던 퍼즐을 이어서 합니다.');draw()}
+  else fresh(ok(s)?s.level:'easy');
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S,paused}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+<script>
+// 한 번 열면 파일을 기기에 저장해 두고, 다음부터는 인터넷 없이 연다.
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+</script>
+</body>
+</html>

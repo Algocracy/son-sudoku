@@ -355,8 +355,9 @@ function logical(b){
   }
   return true;
 }
-function advise(v,notes,sel=-1){
-  const c=cands(v);
+function advise(v,notes,sel=-1,answer=null){
+  // 사용자가 메모에서 지운 후보는 지워진 것으로 본다. 정답까지 지운 칸은 믿지 않는다.
+  const c=cands(v).map((m,i)=>answer&&notes[i]>>answer[i]-1&1?m&notes[i]:m);
   // 이미 메모에 반영한 제거는 끝난 일로 보고 다음으로 넘어간다.
   const seen=k=>k.every(([i,m])=>notes[i]&&!(notes[i]&m));
   for(let guard=0;guard<800;guard++){
@@ -456,7 +457,7 @@ function draw(){
   if(h){
     const end=H.k===H.steps.length-1;
     $('ct').textContent=H.steps.length>1?`${H.name} (${H.k+1}/${H.steps.length}단계)`:H.name;$('cx').textContent=h.t;
-    $('cprev').hidden=!H.k;$('cnext').hidden=end;$('cfill').hidden=!H.fill;
+    $('cprev').hidden=!H.k;$('cnext').hidden=end;$('cfill').hidden=!H.fill&&H.fix===undefined;$('cfill').textContent=H.fill?'빈칸 메모 채우기':'이 칸 메모 되살리기';
   }
   $('cover').hidden=!paused;$('grid').inert=paused;
 }
@@ -615,11 +616,14 @@ function trySteps(h,none,tail){
   steps.push({t:`${A}에 ${J(h.d,'을','를')} 넣으면 반드시 모순이 생기니 ${J(h.d,'은','는')} 이 칸의 답이 아닙니다. 붉은 메모를 지워 보세요.`+tail,focus:[h.i],show:[h.i],kill:h.kills});
   return['모순으로 지우기 (귀류법)',steps];
 }
+// 정답이 메모에서 빠진 칸
+const lost=()=>S.v.findIndex((x,i)=>!x&&S.n[i]&&!(S.n[i]>>S.a[i]-1&1));
 function hint(){
   if(paused||S.done||wrongFirst())return;
-  const h=E.advise(S.v,S.n,S.sel),single=['last','hidden','naked'].includes(h.kind);
+  const h=E.advise(S.v,S.n,S.sel,S.a),single=['last','hidden','naked'].includes(h.kind);
   if(!single&&S.v.some((x,i)=>!x&&!S.n[i]))
     H={name:'먼저 메모 채우기',fill:true,steps:[{t:'바로 채울 수 있는 칸은 없습니다. 이제 메모를 비교해 후보를 줄일 차례이니, 비어 있는 칸의 메모부터 채워 보세요.'}]};
+  else if(!single&&lost()>=0){const i=lost();H={name:'메모 되살리기',fix:i,steps:[{t:`${at(i)}의 메모에서 아직 지우면 안 되는 숫자가 빠졌습니다. 이대로는 메모를 비교할 수 없으니, 이 칸의 메모를 되살린 뒤 이어서 풀어 보세요.`,focus:[i]}]}}
   else{const[name,steps]=explain(h);H={...h,name,steps,goal:single?h.i:h.kills.map(k=>k[0]).find(i=>{const m=h.kills.reduce((m,k)=>k[0]===i?m&~k[1]:m,h.c[i]);return m&&!(m&m-1)})??-1}}
   H.k=0;H.v=S.v.slice();S.hints++;say('');save();draw();$('coach').scrollIntoView({block:'nearest'});
 }
@@ -632,7 +636,9 @@ function follow(){
   else if(S.v.some((x,i)=>x!==H.v[i]&&i!==H.goal))H=null;
   else if(H.kills?.length&&H.kills.every(([i,m])=>S.n[i]&&!(S.n[i]&m))){H=null;say('좋습니다. 후보를 잘 줄였습니다. 이어서 풀어 보세요.')}
 }
-function fillEmpty(){const b=snap(),c=E.cands(S.v);S.n=S.n.map((m,i)=>S.v[i]?0:m||c[i]);H=null;say('빈칸의 메모를 채웠습니다. 힌트를 다시 누르면 이어서 설명합니다.');commit(b)}
+function fillEmpty(){
+  if(H?.fix!==undefined){const b=snap(),i=H.fix;S.n[i]=E.cands(S.v)[i];S.sel=i;H=null;say(`${at(i)}의 메모를 되살렸습니다. 힌트를 다시 누르면 이어서 설명합니다.`);return commit(b)}
+  const b=snap(),c=E.cands(S.v);S.n=S.n.map((m,i)=>S.v[i]?0:m||c[i]);H=null;say('빈칸의 메모를 채웠습니다. 힌트를 다시 누르면 이어서 설명합니다.');commit(b)}
 function win(){
   S.done=true;S.past=[];S.next=[];H=null;
   const old=best[S.level],rec=!S.hints&&(!old||S.t<old);

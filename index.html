@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#f5f7fc">
 <meta name="robots" content="noindex">
 <title>손 수도쿠</title>
-<meta name="claude:search" content="A playable Sudoku number puzzle game in Korean. The player picks one of four difficulty levels and fills a 9 by 9 grid by mouse, touch or keyboard, with pencil notes, a lightning mode that keeps placing the chosen digit, undo and redo, step-by-step hints that recommend where to look without filling the answer, automatic filling of all candidate notes, mistake checking, a timer and best times. Pale blue-grey page with a white grid and blue highlights. Also: 수도쿠, 스도쿠, logic puzzle, brain game.">
+<meta name="claude:search" content="A playable Sudoku number puzzle game in Korean. The player picks one of seven difficulty levels and fills a 9 by 9 grid by mouse, touch or keyboard, with pencil notes, a lightning mode that keeps placing the chosen digit, undo and redo, step-by-step hints that recommend where to look without filling the answer, automatic filling of all candidate notes, mistake checking, a timer and best times. Pale blue-grey page with a white grid and blue highlights. Also: 수도쿠, 스도쿠, logic puzzle, brain game.">
 <style>
 :root{color-scheme:only light;--num:-apple-system,"SF Pro Display","Inter","Helvetica Neue",Arial,sans-serif;--mark:#8fb4ff;
 --bg:#f5f7fc;--ink:#2a2e37;--paper:#ffffff;
@@ -116,6 +116,10 @@ label small{display:block;font-size:14px}
 .under{display:flex;align-items:center;justify-content:space-between;margin-top:6px}.under .tool{padding:5px}.under .tool svg{width:36px;height:36px}
 #levels small,.opts small{display:block;font-size:14px;font-weight:400}#levels em{font-style:normal;font-size:14px;font-weight:500;white-space:nowrap}
 .stack{margin-top:14px}
+/* 폰에서는 일곱 단계가 스크롤 없이 한 화면에 들어오게 한다 */
+@media(max-width:679px){#menu{padding:14px 16px}#menu h2{font-size:26px}#menu p{margin-bottom:8px;font-size:14px}
+#levels{gap:5px}#levels .btn{padding:3px 12px;min-height:44px;line-height:1.25}#levels small{font-size:13px}
+#menu .stack{margin-top:10px;grid-auto-flow:column;grid-auto-columns:1fr}#menu .stack .btn{padding:4px 6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -212,19 +216,22 @@ function grade(b,max=1){
   }
   return tier;
 }
-const spec={easy:[42,0],normal:[32,0],hard:[26,1],expert:[24,9]};
+// [남길 숫자 수, 난도]. 난도 0·1은 grade, 2~4는 rate의 값이다.
+const spec={intro:[50,0],easy:[42,0],normal:[32,0],hard:[26,1],expert1:[24,2],expert2:[24,3],expert3:[24,4]};
 function make(level){
-  const[goal,want]=spec[level];let best;const until=Date.now()+4000;
-  for(let t=0;t<60;t++){
+  const[goal,want]=spec[level],pro=want>1;let best,gap=99;const until=Date.now()+6000;
+  for(let t=0;pro?Date.now()<until||!best:t<60;t++){
     const answer=[];solve(Array(81).fill(0),1,answer);
     const p=answer.slice();let n=81;
     for(const i of shuffle(nine.concat(all.slice(9,41)))){
       const pair=i===40?[40]:[i,80-i];if(n-pair.length<goal)continue;
       pair.forEach(k=>p[k]=0);
-      if(solve(p,2)!==1||want<9&&grade(p,want)>want)pair.forEach(k=>p[k]=answer[k]);else n-=pair.length;
+      if(solve(p,2)!==1||!pro&&grade(p,want)>want)pair.forEach(k=>p[k]=answer[k]);else n-=pair.length;
     }
-    const fair=want<9||logical(p);if(fair||!best)best={puzzle:p,answer};
-    if(fair&&grade(p)===want&&n<=goal+3||best&&want===9&&Date.now()>until)break;
+    // 딱 맞는 문제가 없으면 난도가 가장 가까운 것을 쓴다.
+    const off=Math.abs((pro?rate(p):grade(p))-want);
+    if(off<gap){gap=off;best={puzzle:p,answer}}
+    if(!off&&(pro||n<=goal+3))break;
   }
   return best;
 }
@@ -339,21 +346,26 @@ function refute(c0,i,d){
   }
   return null;
 }
-// 가정 없이 논리 기법만으로 끝까지 풀리는지 본다.
-function logical(b){
-  const c=cands(b);let left=b.filter(x=>!x).length;
+// 끝까지 푸는 데 필요한 가장 어려운 기법으로 난도를 매긴다.
+// 0: 단순 추론, 1: 교차 제거·두 칸 짝, 2: 세 칸 묶음·X윙·XY윙 등, 3: 짧은 연결 고리(3번 이하), 4: 긴 연결 고리,
+// 9: 논리 기법만으로는 풀리지 않음
+function rate(b){
+  const c=cands(b);let left=b.filter(x=>!x).length,top=0;
   while(left){
     const s=single(c);
     if(s){c[s.i]=0;peers[s.i].forEach(p=>c[p]&=~(1<<s.d-1));left--;continue}
-    if(reduce(c))continue;
+    if(reduce(c)){top=Math.max(top,1);continue}
     let hit=false;
     for(const t of tactics){
-      const found=[];t(c,(h,where,mask)=>{const kills=where.filter(i=>c[i]&mask).map(i=>[i,mask]);if(kills.length)found.push({kills})},found);
-      if(found.length){found.forEach(h=>cut(c,h.kills));hit=true;break}
+      let found=[];t(c,(h,where,mask)=>{const kills=where.filter(i=>c[i]&mask).map(i=>[i,mask]);if(kills.length)found.push({kills})},found);
+      if(!found.length)continue;
+      let tier=2;
+      if(t===chains){const n=Math.min(...found.map(h=>h.len));found=found.filter(h=>h.len===n);tier=n>3?4:3}
+      top=Math.max(top,tier);found.forEach(h=>cut(c,h.kills));hit=true;break;
     }
-    if(!hit)return false;
+    if(!hit)return 9;
   }
-  return true;
+  return top;
 }
 function advise(v,notes,sel=-1,answer=null){
   // 사용자가 메모에서 지운 후보는 지워진 것으로 본다. 정답까지 지운 칸은 믿지 않는다.
@@ -387,13 +399,14 @@ function advise(v,notes,sel=-1,answer=null){
     return{kind:'split',i,c,kills:[]};
   }
 }
-return{make,solve,grade,logical,cands,single,peers,row,col,box,units,advise};
+return{make,solve,grade,rate,cands,single,peers,row,col,box,units,advise};
 })();
 </script>
 <script>
 {
 const $=id=>document.getElementById(id),E=Engine;
-const L={easy:['쉬움','단순한 추론만으로 풀립니다'],normal:['보통','빈칸이 더 많습니다'],hard:['어려움','후보를 줄이는 추론이 필요합니다'],expert:['전문가','고급 추론까지 필요합니다']};
+const L={intro:['입문','채워진 숫자가 가장 많습니다'],easy:['쉬움','단순한 추론만으로 풀립니다'],normal:['보통','빈칸이 더 많습니다'],hard:['어려움','후보를 줄이는 추론이 필요합니다'],
+  expert1:['전문가 1','세 칸 묶음, X윙, XY윙까지 씁니다'],expert2:['전문가 2','짧은 연결 고리를 찾아야 합니다'],expert3:['전문가 3','긴 연결 고리까지 따라가야 합니다']};
 const KEY='pencil-sudoku-v1',BEST='pencil-sudoku-best-v1';
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -714,10 +727,12 @@ addEventListener('keydown',e=>{
 setInterval(()=>{if(S&&!paused&&!S.done&&!document.hidden&&!$('menu').open){S.t++;$('time').textContent=fmt(S.t);if(S.t%5===0)save()}},1000);
 addEventListener('pagehide',()=>S&&save());
 
+// 전문가가 한 단계이던 때 저장한 퍼즐은 난도를 다시 재서 알맞은 단계로 옮긴다.
+const move=s=>s?.level==='expert'&&Array.isArray(s.g)?{...s,level:'expert'+Math.min(3,Math.max(1,E.rate(s.g)-1))}:s;
 const ok=s=>s&&L[s.level]&&[s.g,s.a,s.v,s.n].every(x=>Array.isArray(x)&&x.length===81);
 function start(d){
   if(load(KEY+'-check')===false)$('check').checked=false;
-  const s=ok(d?.S)?d.S:load(KEY);
+  const h=move(d?.S),s=ok(h)?h:move(load(KEY));
   if(ok(s)&&!s.done){S={...s,past:s.past||[],next:s.next||[]};paused=!!d?.paused;say('하던 퍼즐을 이어서 합니다.');draw()}
   else fresh(ok(s)?s.level:'easy');
 }

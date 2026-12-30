@@ -153,7 +153,7 @@ label small{display:block;font-size:14px}
 <label><input type="checkbox" id="check" checked><span>틀린 숫자 바로 표시<small>끄면 같은 줄이나 상자에서 겹친 숫자만 표시합니다</small></span></label>
 <div class="stack"><button class="btn main" id="noconf">닫기</button></div></dialog>
 <dialog id="help" aria-labelledby="ht"><h2 id="ht">힌트</h2><p>힌트를 쓴 판은 최고 기록에 들어가지 않습니다.</p>
-<div class="opts"><button class="btn" id="one"><span>풀 곳 추천받기<small>답은 넣지 않고, 볼 곳과 이유를 단계별로 설명합니다</small></span></button>
+<div class="opts"><button class="btn" id="one"><span>풀 곳 추천받기<small>쓸 기법을 먼저 알려 주고, 더 원하면 위치와 이유를 설명합니다</small></span></button>
 <button class="btn" id="fill"><span>빈칸 모두 메모로 채우기<small>칸마다 들어갈 수 있는 숫자를 적고, 기존 메모는 바꿉니다</small></span></button></div>
 <div class="stack"><button class="btn" id="nohelp">닫기</button></div></dialog>
 
@@ -470,7 +470,7 @@ function draw(){
   if(h){
     const end=H.k===H.steps.length-1;
     $('ct').textContent=H.steps.length>1?`${H.name} (${H.k+1}/${H.steps.length}단계)`:H.name;$('cx').textContent=h.t;
-    $('cprev').hidden=!H.k;$('cnext').hidden=end;$('cfill').hidden=!H.fill&&H.fix===undefined;$('cfill').textContent=H.fill?'빈칸 메모 채우기':'이 칸 메모 되살리기';
+    $('cprev').hidden=!H.k;$('cnext').hidden=end;$('cnext').textContent=H.k?'다음 설명':'위치 알려주기';$('cfill').hidden=!end||!H.fill&&H.fix===undefined;$('cfill').textContent=H.fill?'빈칸 메모 채우기':'이 칸 메모 되살리기';
   }
   $('cover').hidden=!paused;$('grid').inert=paused;
 }
@@ -519,10 +519,28 @@ const unit=u=>u<9?place3[u]+' 상자':`${u%9+1}번째 ${u<18?'가로줄':'세로
 const many={2:'두',3:'세',4:'네'};
 // 두 칸이 함께 속한 곳
 const link=(i,j)=>E.row(i)===E.row(j)?'가로줄':E.col(i)===E.col(j)?'세로줄':'상자';
+// 첫 단계에서는 어떤 기법을 쓸지만 말한다. 위치와 숫자는 밝히지 않고 판에도 표시하지 않는다.
+const oneDigit=h=>new Set([h.a,...h.links.flatMap(l=>[l.f,l.t])].map(x=>x%9)).size===1;
+function skill(h){
+  const n=many[h.kind==='hiddenSet'?list(h.mask).length:h.kind==='fish'?h.us.length:h.cells?.length];
+  const how={
+    last:'가로줄, 세로줄, 상자 가운데 빈칸이 하나만 남은 곳이 있습니다. 거의 다 채워진 곳부터 찾아보세요.',
+    hidden:'숫자 하나를 정하고, 그 숫자가 들어갈 수 없는 칸을 지워 나가세요. 가로줄, 세로줄, 상자 중 어딘가에 그 숫자의 자리가 한 곳만 남습니다.',
+    naked:'빈칸 하나를 정하고, 같은 가로줄, 세로줄, 상자에 이미 있는 숫자를 빼 보세요. 숫자가 하나만 남는 칸이 있습니다.',
+    locked:'한 숫자의 메모가 상자 안에서 한 줄에만 있거나, 줄 안에서 한 상자에만 있는 곳을 찾으세요. 그러면 겹치는 줄이나 상자의 다른 칸에서 그 숫자를 지울 수 있습니다.',
+    group:`같은 가로줄, 세로줄, 상자에서 메모를 모두 모아도 숫자가 ${n} 개뿐인 ${n} 칸을 찾으세요. 그 숫자들은 같은 곳의 다른 칸에서 지울 수 있습니다.`,
+    hiddenSet:`가로줄, 세로줄, 상자에서 똑같은 ${n} 칸에만 나오는 숫자 ${n} 개를 찾으세요. 그 ${n} 칸에서는 다른 숫자를 지울 수 있습니다.`,
+    fish:`가로줄 ${n} 개에서 한 숫자의 자리가 똑같은 세로줄 ${n} 개 안에만 있는 곳을 찾으세요. 가로줄과 세로줄을 바꿔서도 살펴보세요.`,
+    xywing:'메모가 두 개뿐인 칸 세 개를 찾으세요. 가운데 칸이 나머지 두 칸과 각각 만나고, 세 칸의 숫자가 모두 세 가지여야 합니다.',
+    chain:h.links&&oneDigit(h)?'숫자 하나를 정하고, 그 숫자의 자리가 두 곳뿐인 줄이나 상자들을 이어 보세요. 한 자리가 답일 때와 아닐 때 똑같이 지워지는 메모가 있습니다.':'메모가 두 개뿐인 칸과, 한 숫자의 자리가 두 곳뿐인 줄이나 상자를 이어 보세요. 한 후보가 답일 때와 아닐 때 똑같이 지워지는 메모가 있습니다.',
+    try:'메모 하나를 답이라고 두고 따라가면 반드시 모순이 생기는 후보가 있습니다. 메모가 적은 칸부터 살펴보세요.',
+    split:'간단한 기법으로는 풀리지 않는 자리입니다. 메모가 가장 적은 칸을 골라 경우를 나눠 보세요.'}[h.kind];
+  return(['last','hidden','naked'].includes(h.kind)?'':'바로 채울 수 있는 칸은 없으니 메모를 줄일 차례입니다. ')+how;
+}
+function explain(h){const[name,steps]=detail(h);return[name,[{t:skill(h)},...steps]]}
 // 찾은 힌트를 단계별 설명으로 바꾼다. 정답 숫자를 칸과 함께 말하지 않는다.
-function explain(h){
+function detail(h){
   const U=h.u===undefined?'':unit(h.u),zone=h.u===undefined?[]:E.units[h.u],v=S.v,D=h.mask?list(h.mask):[h.d],ds=D.join(', ');
-  const none='바로 채울 수 있는 칸은 없으니 후보를 줄일 차례입니다. ';
   const tail=h.opens?' 지우고 나면 새로 채울 수 있는 칸이 생깁니다.':' 이렇게 후보를 줄이면 다음 실마리가 보입니다.';
   // 지워지는 메모마다, 그 숫자를 가진 가장 가까운 칸에서 화살표를 긋는다.
   const far=(i,j)=>Math.hypot(E.row(i)-E.row(j),E.col(i)-E.col(j));
@@ -548,34 +566,34 @@ function explain(h){
       {t:`이미 있는 숫자는 ${groups.map(([w,x])=>`${w}에 ${x}`).join(' / ')}입니다.${h.memo?` 메모에서 이미 지운 ${list(h.memo).join(', ')}도 제외합니다.`:''} 어디에도 없는 숫자 하나가 답입니다.`,focus:[h.i],src:E.peers[h.i].filter(p=>v[p])}]];
   }
   if(h.kind==='locked')return['한 줄에 묶인 후보',[
-    {t:none+`${unit(h.u)}에서 숫자 ${h.d||D[0]}의 메모가 어디에 있는지 보세요.`,zone},
+    {t:`${unit(h.u)}에서 숫자 ${h.d||D[0]}의 메모가 어디에 있는지 보세요.`,zone},
     {t:`이곳에서 ${J(D[0],'은','는')} 표시한 칸에만 들어갈 수 있습니다. 그런데 그 칸들은 모두 ${unit(h.o)}에도 속합니다.`,zone,focus:h.cells,keep:h.mask},
     {t:`어느 칸이 되든 ${unit(h.o)}의 ${J(D[0],'은','는')} 표시한 칸 중 하나입니다. 그러니 ${unit(h.o)}의 다른 칸에서 붉은 ${J(D[0],'을','를')} 메모에서 지워 보세요.`+tail,...kill,zone:E.units[h.o]}]];
   if(h.kind==='group'){const k=many[h.cells.length];return[`${k} 칸이 나눠 갖는 숫자`,[
-    {t:none+`${J(U,'을','를')} 보고, 후보가 적은 ${k} 칸을 찾아보세요.`,zone},
+    {t:`${J(U,'을','를')} 보고, 후보가 적은 ${k} 칸을 찾아보세요.`,zone},
     {t:`표시한 ${k} 칸의 후보를 모두 모으면 ${ds}뿐입니다. 이 숫자들은 이 ${k} 칸이 하나씩 나눠 가져야 합니다.`,zone,focus:h.cells,keep:h.mask},
     {t:`그러니 ${U}의 다른 칸에는 ${ds}이(가) 들어갈 수 없습니다. 붉은 메모를 지워 보세요.`.replace(/(\d)이\(가\)/,(_,d)=>J(d,'이','가'))+tail,...kill}]]}
   if(h.kind==='hiddenSet'){const W=many[D.length];return[`${W} 칸에만 숨은 숫자`,[
-    {t:none+`${U}에서 똑같은 ${W} 칸에만 나오는 숫자 ${W} 개를 찾아보세요.`,zone},
+    {t:`${U}에서 똑같은 ${W} 칸에만 나오는 숫자 ${W} 개를 찾아보세요.`,zone},
     {t:`${J(ds,'은','는')} 이곳에서 표시한 ${W} 칸에만 들어갈 수 있습니다.`,zone,focus:h.cells,keep:h.mask},
     {t:`이 숫자 ${W} 개가 ${W} 칸을 모두 차지하므로 그 칸들에 다른 숫자는 올 수 없습니다. 붉은 메모를 지워 보세요.`+tail,...kill}]]}
   if(h.kind==='fish'){const o=h.us[0]<18?'세로줄':'가로줄',n=many[h.us.length],both=h.us.flatMap(u=>E.units[u]),two=h.us.length===2;return[two?'X윙 (사각형 모양 후보)':'황새치 (세 줄에 갇힌 숫자)',[
-    {t:none+`${h.us.map(unit).join(', ')}에서 숫자 ${D[0]}의 메모를 비교해 보세요.`,zone:both},
+    {t:`${h.us.map(unit).join(', ')}에서 숫자 ${D[0]}의 메모를 비교해 보세요.`,zone:both},
     {t:`${n} 줄에서 ${J(D[0],'이','가')} 들어갈 자리는 모두 ${h.os.map(unit).join(', ')} 안에만 있습니다.`,zone:both,focus:h.cells,keep:h.mask},
     {t:`${n} 줄에 ${J(D[0],'이','가')} 하나씩 들어가야 하니, ${D[0]} ${n} 개가 ${o} ${n} 줄을 하나씩 차지합니다. 그 ${o}의 다른 칸에서 붉은 ${J(D[0],'을','를')} 지워 보세요.`+tail,...kill,zone:both}]]}
   if(h.kind==='xywing'){const[p,a,b]=h.cells,[x,y]=list(h.c[p]),keep=511;return['XY윙 (세 칸 연결)',[
-    {t:none+`후보가 둘뿐인 ${J(at(p),'을','를')} 중심으로 살펴보세요.`,focus:[p],keep},
+    {t:`후보가 둘뿐인 ${J(at(p),'을','를')} 중심으로 살펴보세요.`,focus:[p],keep},
     {t:`중심 칸의 후보는 ${J(x,'과','와')} ${y}입니다. 중심과 만나는 표시한 두 칸은 이 중 하나씩과 ${J(D[0],'을','를')} 후보로 갖습니다.`,focus:h.cells,keep,arrows:[a,b].flatMap(w=>[x,y].filter(d=>h.c[w]>>d-1&1).map(d=>[p,d,w,d,'no']))},
     {t:`중심이 ${x}이든 ${y}이든 나머지 두 칸 중 하나는 ${J(D[0],'이','가')} 됩니다. 그러니 두 칸 모두와 만나는 칸에서 붉은 ${J(D[0],'을','를')} 지워 보세요.`+tail,focus:h.cells,keep:h.mask,kill:h.kills,arrows:cuts}]]}
-  if(h.kind==='chain')return chainSteps(h,none,tail);
-  if(h.kind==='try')return trySteps(h,none,tail);
+  if(h.kind==='chain')return chainSteps(h,tail);
+  if(h.kind==='try')return trySteps(h,tail);
   return['경우를 나눠 보기',[
-    {t:none+`이 자리는 간단한 기법으로 풀리지 않습니다. 후보가 가장 적은 ${at(h.i)}부터 살펴보세요.`,focus:[h.i],keep:511},
+    {t:`이 자리는 간단한 기법으로 풀리지 않습니다. 후보가 가장 적은 ${at(h.i)}부터 살펴보세요.`,focus:[h.i],keep:511},
     {t:'이 칸의 후보를 하나씩 넣었다고 치고 끝까지 따라가, 모순이 생기는 후보를 메모에서 지워 보세요.',focus:[h.i],keep:511}]];
 }
 const cell=x=>x/9|0,num=x=>x%9+1;
 // 연결 고리: A가 답인 경우와 아닌 경우를 모두 따라가 공통된 결론을 보인다.
-function chainSteps(h,none,tail){
+function chainSteps(h,tail){
   const A=cell(h.a),a=num(h.a),L=h.links,hit=h.kills.map(k=>k[0]);
   const red=h.kills.length<4?h.kills.map(([i,m])=>`${at(i)}의 ${list(m).join(', ')}`).join(', '):'붉게 표시한 후보';
   // 후보 x가 답일 때 붉은 후보가 지워지는 이유
@@ -585,7 +603,7 @@ function chainSteps(h,none,tail){
     return r.join(', ').replace(/빠지고$/,'빠집니다').replace(/없고$/,'없습니다')};
   const show=[...new Set([A,...L.flatMap(l=>[cell(l.f),cell(l.t)]),...hit])],loop=h.a===h.z;
   const hits=x=>h.kills.filter(([j,m])=>j!==cell(x)&&m>>num(x)-1&1).map(([j])=>[cell(x),num(x),j,num(x),'no']);
-  const steps=[{t:none+`${at(A)}의 숫자 ${a}에 주목하세요. 이 칸은 ${a}이거나 ${a}이 아니거나 둘 중 하나입니다. 두 경우를 모두 따져 보면 똑같이 나오는 결론이 있습니다.`.replace(`${a}이거나 ${a}이 아니`,`${J(a,'이','')}거나 ${J(a,'이','가')} 아니`),focus:[A],show:[A]}];
+  const steps=[{t:`${at(A)}의 숫자 ${a}에 주목하세요. 이 칸은 ${a}이거나 ${a}이 아니거나 둘 중 하나입니다. 두 경우를 모두 따져 보면 똑같이 나오는 결론이 있습니다.`.replace(`${a}이거나 ${a}이 아니`,`${J(a,'이','')}거나 ${J(a,'이','가')} 아니`),focus:[A],show:[A]}];
   steps.push({t:`경우 1. ${J(at(A),'이','가')} ${J(a,'이라','라')}면: ${why(h.a)}.`.replace('..','.'),focus:[A],show,ghost:[[A,a]],drop:h.kills,arrows:hits(h.a)});
   const ghost=[],drop=[];
   L.forEach((l,k)=>{
@@ -605,17 +623,16 @@ function chainSteps(h,none,tail){
     steps.push({t:`경우 2의 끝에서 ${J(at(Z),'은','는')} ${J(z,'이','가')} 됩니다. 그러면 ${why(h.z)}. 경우 1과 같은 후보가 지워졌습니다.`.replace('..','.'),focus:[Z],show,ghost:ghost.slice(),drop:h.kills,arrows:hits(h.z)});
     steps.push({t:`정리하면 ${J(at(A),'이','가')} ${a}이거나 ${J(at(Z),'이','가')} ${z}입니다. 어느 쪽이든 ${red}은(는) 답이 될 수 없습니다. 붉은 메모를 지워 보세요.`.replace(`${a}이거나`,`${J(a,'이','')}거나`).replace(/(\S)은\(는\)/,(_,x)=>J(x,'은','는'))+tail,focus:[...new Set([A,Z])],show,kill:h.kills,arrows:[...hits(h.a),...hits(h.z)]});
   }
-  const one=new Set([h.a,...L.flatMap(l=>[l.f,l.t])].map(num)).size===1;
-  return[one?`숫자 ${a}의 연결 고리`:'연결 고리 (둘 중 하나는 참)',steps];
+  return[oneDigit(h)?'한 숫자의 연결 고리':'연결 고리 (둘 중 하나는 참)',steps];
 }
 // 모순으로 지우기: 정해지는 칸마다 어떤 후보가 왜 빠졌는지 말한다.
-function trySteps(h,none,tail){
+function trySteps(h,tail){
   const Q=h.steps,A=at(h.i),show=[...new Set([...Q.map(s=>s.i),...(h.end.u<0?[h.end.i]:E.units[h.end.u].filter(i=>h.c[i]))])];
   const because=g=>{const s=Q[g.by];return s.i===g.i?`이미 ${s.d+1}`:`같은 ${link(s.i,g.i)}의 ${at(s.i)}에 ${s.d+1}`};
   const digits=g=>g.map(x=>`${x.d+1}(${because(x)})`).join(', '),places=g=>g.map(x=>`${at(x.i)}(${because(x)})`).join(', ');
   const pull=(g,k)=>g.map(x=>[Q[x.by].i,Q[x.by].d+1,x.i,x.d+1,k]);
   const drops=g=>g.map(x=>[x.i,1<<x.d]),ghost=[],drop=[];
-  const steps=[{t:none+`앞의 기법으로는 지울 후보가 없어, 답이 아님을 증명할 후보 하나를 고릅니다. ${A}의 ${J(h.d,'이','가')} 답이라면 어떻게 되는지 차례로 따라가 보겠습니다.`,focus:[h.i],show,ghost:[[h.i,h.d]]}];
+  const steps=[{t:`앞의 기법으로는 지울 후보가 없어, 답이 아님을 증명할 후보 하나를 고릅니다. ${A}의 ${J(h.d,'이','가')} 답이라면 어떻게 되는지 차례로 따라가 보겠습니다.`,focus:[h.i],show,ghost:[[h.i,h.d]]}];
   Q.forEach((s,k)=>{
     ghost.push([s.i,s.d+1]);if(!k)return;
     drop.push(...drops(s.gone));
@@ -636,7 +653,7 @@ function hint(){
   const h=E.advise(S.v,S.n,S.sel,S.a),single=['last','hidden','naked'].includes(h.kind);
   if(!single&&S.v.some((x,i)=>!x&&!S.n[i]))
     H={name:'먼저 메모 채우기',fill:true,steps:[{t:'바로 채울 수 있는 칸은 없습니다. 이제 메모를 비교해 후보를 줄일 차례이니, 비어 있는 칸의 메모부터 채워 보세요.'}]};
-  else if(!single&&lost()>=0){const i=lost();H={name:'메모 되살리기',fix:i,steps:[{t:`${at(i)}의 메모에서 아직 지우면 안 되는 숫자가 빠졌습니다. 이대로는 메모를 비교할 수 없으니, 이 칸의 메모를 되살린 뒤 이어서 풀어 보세요.`,focus:[i]}]}}
+  else if(!single&&lost()>=0){const i=lost();H={name:'메모 되살리기',fix:i,steps:[{t:'어느 빈칸의 메모에서 아직 지우면 안 되는 숫자가 빠졌습니다. 메모를 지운 칸들을 다시 살펴보세요.'},{t:`${at(i)}의 메모에서 아직 지우면 안 되는 숫자가 빠졌습니다. 이대로는 메모를 비교할 수 없으니, 이 칸의 메모를 되살린 뒤 이어서 풀어 보세요.`,focus:[i]}]}}
   else{const[name,steps]=explain(h);H={...h,name,steps,goal:single?h.i:h.kills.map(k=>k[0]).find(i=>{const m=h.kills.reduce((m,k)=>k[0]===i?m&~k[1]:m,h.c[i]);return m&&!(m&m-1)})??-1}}
   H.k=0;H.v=S.v.slice();S.hints++;say('');save();draw();$('coach').scrollIntoView({block:'nearest'});
 }

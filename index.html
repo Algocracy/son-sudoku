@@ -152,7 +152,7 @@ label small{display:block;font-size:14px}
 <dialog id="conf" aria-labelledby="st"><h2 id="st">설정</h2>
 <label><input type="checkbox" id="check" checked><span>틀린 숫자 바로 표시<small>끄면 같은 줄이나 상자에서 겹친 숫자만 표시합니다</small></span></label>
 <div class="stack"><button class="btn main" id="noconf">닫기</button></div></dialog>
-<dialog id="help" aria-labelledby="ht"><h2 id="ht">힌트</h2><p>힌트를 쓴 판은 최고 기록에 들어가지 않습니다.</p>
+<dialog id="help" aria-labelledby="ht"><h2 id="ht">힌트</h2><p id="hp"></p>
 <div class="opts"><button class="btn" id="one"><span>풀 곳 추천받기<small>쓸 기법을 먼저 알려 주고, 더 원하면 위치와 이유를 설명합니다</small></span></button>
 <button class="btn" id="fill"><span>빈칸 모두 메모로 채우기<small>칸마다 들어갈 수 있는 숫자를 적고, 기존 메모는 바꿉니다</small></span></button></div>
 <div class="stack"><button class="btn" id="nohelp">닫기</button></div></dialog>
@@ -407,7 +407,7 @@ return{make,solve,grade,rate,cands,single,peers,row,col,box,units,advise};
 const $=id=>document.getElementById(id),E=Engine;
 const L={intro:['입문','채워진 숫자가 가장 많습니다'],easy:['쉬움','단순한 추론만으로 풀립니다'],normal:['보통','빈칸이 더 많습니다'],hard:['어려움','후보를 줄이는 추론이 필요합니다'],
   expert1:['전문가 1','세 칸 묶음, X윙, XY윙까지 씁니다'],expert2:['전문가 2','짧은 연결 고리를 찾아야 합니다'],expert3:['전문가 3','긴 연결 고리까지 따라가야 합니다']};
-const KEY='pencil-sudoku-v1',BEST='pencil-sudoku-best-v1';
+const KEY='pencil-sudoku-v1',BEST='pencil-sudoku-best-v1',FREE=2; // FREE: 최고 기록에 넣어 주는 힌트 횟수
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const best=load(BEST)||{};
@@ -671,10 +671,10 @@ function fillEmpty(){
   const b=snap(),c=E.cands(S.v);S.n=S.n.map((m,i)=>S.v[i]?0:m||c[i]);H=null;say('빈칸의 메모를 채웠습니다. 힌트를 다시 누르면 이어서 설명합니다.');commit(b)}
 function win(){
   S.done=true;S.past=[];S.next=[];H=null;
-  const old=best[S.level],rec=!S.hints&&(!old||S.t<old);
+  const old=best[S.level],fair=S.hints<=FREE,rec=fair&&(!old||S.t<old);
   if(rec){best[S.level]=S.t;store(BEST,best)}
   say('완성했습니다!');
-  menu('완성했습니다!',`${L[S.level][0]} 퍼즐을 ${fmt(S.t)}에 풀었습니다. ${S.hints?`힌트를 ${S.hints}번 써서 최고 기록에는 넣지 않았습니다.`:rec?'최고 기록입니다!':`최고 기록은 ${fmt(old)}입니다.`}`);
+  menu('완성했습니다!',`${L[S.level][0]} 퍼즐을 ${fmt(S.t)}에 풀었습니다. ${S.hints?`힌트는 ${S.hints}번 썼습니다. `:''}${!fair?`힌트를 ${FREE}번 넘게 써서 최고 기록에는 넣지 않았습니다.`:rec?'최고 기록입니다!':`최고 기록은 ${fmt(old)}입니다.`}`);
 }
 function menu(title='새 게임',text='난이도를 고르면 지금 퍼즐은 사라집니다.'){
   $('mt').textContent=title;$('mp').textContent=text;
@@ -716,7 +716,7 @@ function pick(i){S.sel=i;draw();cells[i].focus({preventScroll:true})}
 $('grid').onclick=e=>{const b=e.target.closest('button');if(b)tap(+b.dataset.i)};
 $('pad').onclick=e=>{const b=e.target.closest('button');if(b)digit(+b.dataset.d)};
 $('note').onclick=()=>{S.memo=!S.memo;draw()};
-$('gear').onclick=()=>$('conf').showModal();$('noconf').onclick=()=>$('conf').close();$('bolt').onclick=toggleBolt;$('erase').onclick=erase;$('undo').onclick=undo;$('redo').onclick=redo;$('hint').onclick=()=>$('help').showModal();
+$('gear').onclick=()=>$('conf').showModal();$('noconf').onclick=()=>$('conf').close();$('bolt').onclick=toggleBolt;$('erase').onclick=erase;$('undo').onclick=undo;$('redo').onclick=redo;$('hint').onclick=()=>{$('hp').textContent=`힌트를 ${FREE}번까지 쓴 판은 최고 기록에 들어갑니다. 이번 판에서는 ${S.hints}번 썼습니다.`;$('help').showModal()};
 $('cnext').onclick=()=>step(1);$('cprev').onclick=()=>step(-1);$('cend').onclick=endHint;$('cfill').onclick=fillEmpty;
 $('one').onclick=()=>{$('help').close();hint()};$('fill').onclick=()=>{$('help').close();fillNotes()};$('nohelp').onclick=()=>$('help').close();
 $('new').onclick=()=>menu();$('close').onclick=()=>$('menu').close();

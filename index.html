@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#f5f7fc">
 <meta name="robots" content="noindex">
 <title>손 수도쿠</title>
-<meta name="claude:search" content="A playable Sudoku number puzzle game in Korean. The player picks one of seven difficulty levels and fills a 9 by 9 grid by mouse, touch or keyboard, with pencil notes, a lightning mode that keeps placing the chosen digit, undo and redo, step-by-step hints that recommend where to look without filling the answer, automatic filling of all candidate notes, mistake checking, a timer and best times. Pale blue-grey page with a white grid and blue highlights. Also: 수도쿠, 스도쿠, logic puzzle, brain game.">
+<meta name="claude:search" content="A playable Sudoku number puzzle game in Korean and English, with a language setting. The player picks one of seven difficulty levels and fills a 9 by 9 grid by mouse, touch or keyboard, with pencil notes, a lightning mode that keeps placing the chosen digit, undo and redo, step-by-step hints that recommend where to look without filling the answer, automatic filling of all candidate notes, mistake checking, a timer and best times. Pale blue-grey page with a white grid and blue highlights. Also: 수도쿠, 스도쿠, logic puzzle, brain game.">
 <style>
 :root{color-scheme:only light;--num:-apple-system,"SF Pro Display","Inter","Helvetica Neue",Arial,sans-serif;--mark:#8fb4ff;
 --bg:#f5f7fc;--ink:#2a2e37;--paper:#ffffff;
@@ -116,6 +116,7 @@ label small{display:block;font-size:14px}
 .under{display:flex;align-items:center;justify-content:space-between;margin-top:6px}.under .tool{padding:5px}.under .tool svg{width:36px;height:36px}
 #levels small,.opts small{display:block;font-size:14px;font-weight:400}#levels em{font-style:normal;font-size:14px;font-weight:500;white-space:nowrap}
 .stack{margin-top:14px}
+.lang{display:flex;align-items:center;gap:8px;margin-bottom:14px}.lang span{flex:1}.lang .btn{padding:6px 12px}.lang .btn[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
 /* 폰에서는 일곱 단계가 스크롤 없이 한 화면에 들어오게 한다 */
 @media(max-width:679px){#menu{padding:14px 16px}#menu h2{font-size:26px}#menu p{margin-bottom:8px;font-size:14px}
 #levels{gap:5px}#levels .btn{padding:3px 12px;min-height:44px;line-height:1.25}#levels small{font-size:13px}
@@ -125,37 +126,38 @@ label small{display:block;font-size:14px}
 </head>
 <body>
 <main>
-<header><h1>손 수도쿠</h1><div class="stat"><span id="lv"></span><span id="time" role="timer">00:00</span><button class="btn" id="pause">멈춤</button></div></header>
+<header><h1 data-en="Son Sudoku">손 수도쿠</h1><div class="stat"><span id="lv"></span><span id="time" role="timer">00:00</span><button class="btn" id="pause">멈춤</button></div></header>
 <div class="play">
-<div class="left"><div class="wrap"><div id="grid" role="group" aria-label="수도쿠 판"></div><div id="cols" aria-hidden="true" hidden></div><div id="rows" aria-hidden="true" hidden></div>
+<div class="left"><div class="wrap"><div id="grid" role="group" aria-label="수도쿠 판" data-label="Sudoku grid"></div><div id="cols" aria-hidden="true" hidden></div><div id="rows" aria-hidden="true" hidden></div>
 <svg id="arrows" viewBox="0 0 9 9" aria-hidden="true"><defs><marker id="mno" viewBox="0 0 10 10" refX="10" refY="5" markerWidth=".2" markerHeight=".2" markerUnits="userSpaceOnUse" orient="auto"><path class="hno" d="M0 0 10 5 0 10z"/></marker><marker id="myes" viewBox="0 0 10 10" refX="10" refY="5" markerWidth=".2" markerHeight=".2" markerUnits="userSpaceOnUse" orient="auto"><path class="hyes" d="M0 0 10 5 0 10z"/></marker></defs><g></g></svg>
-<div id="cover" hidden><span>잠시 멈췄습니다</span><button class="btn main" id="resume">계속하기</button></div></div>
-<div class="under"><button class="tool" id="gear" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M10.3 5.3L10.6 2.8L13.4 2.8L13.7 5.3L15.6 6.1L17.5 4.5L19.5 6.5L17.9 8.4L18.7 10.3L21.2 10.6L21.2 13.4L18.7 13.7L17.9 15.6L19.5 17.5L17.5 19.5L15.6 17.9L13.7 18.7L13.4 21.2L10.6 21.2L10.3 18.7L8.4 17.9L6.5 19.5L4.5 17.5L6.1 15.6L5.3 13.7L2.8 13.4L2.8 10.6L5.3 10.3L6.1 8.4L4.5 6.5L6.5 4.5L8.4 6.1z"/></svg></button><button class="bolt" id="bolt" role="switch" aria-checked="false">번개 모드<i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 1 4 14h7l-1 9 10-13h-7z"/></svg></i></button></div></div>
+<div id="cover" hidden><span data-en="Paused">잠시 멈췄습니다</span><button class="btn main" id="resume" data-en="Resume">계속하기</button></div></div>
+<div class="under"><button class="tool" id="gear" aria-label="설정" data-label="Settings" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M10.3 5.3L10.6 2.8L13.4 2.8L13.7 5.3L15.6 6.1L17.5 4.5L19.5 6.5L17.9 8.4L18.7 10.3L21.2 10.6L21.2 13.4L18.7 13.7L17.9 15.6L19.5 17.5L17.5 19.5L15.6 17.9L13.7 18.7L13.4 21.2L10.6 21.2L10.3 18.7L8.4 17.9L6.5 19.5L4.5 17.5L6.1 15.6L5.3 13.7L2.8 13.4L2.8 10.6L5.3 10.3L6.1 8.4L4.5 6.5L6.5 4.5L8.4 6.1z"/></svg></button><button class="bolt" id="bolt" role="switch" aria-checked="false"><span data-en="Lightning mode">번개 모드</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 1 4 14h7l-1 9 10-13h-7z"/></svg></i></button></div></div>
 <div class="side">
-<section id="coach" aria-live="polite" hidden><strong id="ct"></strong><p id="cx"></p><div><button class="btn" id="cprev">이전</button><button class="btn main" id="cnext">다음 설명</button><button class="btn main" id="cfill">빈칸 메모 채우기</button><button class="btn" id="cend">닫기</button></div></section>
-<div id="pad" role="group" aria-label="숫자 입력"></div>
+<section id="coach" aria-live="polite" hidden><strong id="ct"></strong><p id="cx"></p><div><button class="btn" id="cprev" data-en="Back">이전</button><button class="btn main" id="cnext">다음 설명</button><button class="btn main" id="cfill">빈칸 메모 채우기</button><button class="btn" id="cend" data-en="Close">닫기</button></div></section>
+<div id="pad" role="group" aria-label="숫자 입력" data-label="Enter digits"></div>
 <div class="tools">
-<button class="tool" id="undo" aria-label="되돌리기" title="되돌리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5.5h5.5M4.4 9.5A8.3 8.3 0 1 1 3.8 13"/></svg></button>
-<button class="tool" id="redo" aria-label="다시 실행" title="다시 실행"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v5.5h-5.5M19.6 9.5A8.3 8.3 0 1 0 20.2 13"/></svg></button>
-<button class="tool" id="erase" aria-label="지우기" title="지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 20.5 3 15.3a1.6 1.6 0 0 1 0-2.3L12.6 3.4a1.6 1.6 0 0 1 2.3 0l5.7 5.7a1.6 1.6 0 0 1 0 2.3l-9.1 9.1zM7.6 8.4l8 8"/></svg></button>
-<button class="tool" id="note" aria-pressed="false" aria-label="메모" title="메모"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="body" d="M3 21l1.2-5.4L16 3.8a1.7 1.7 0 0 1 2.4 0l1.8 1.8a1.7 1.7 0 0 1 0 2.4L8.4 19.8z"/><path d="m13.6 6.2 4.2 4.2"/></svg><em aria-hidden="true">ON</em></button>
-<button class="tool" id="hint" aria-label="힌트" title="힌트"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5c0-2-3.2-3.4-3.2-7.3a6.2 6.2 0 0 1 12.4 0c0 3.9-3.2 5.3-3.2 7.3zM9.4 20h5.2M10.6 22.3h2.8M9.8 10.2l1.1 2.6 1.1-2.2 1.1 2.2 1.1-2.6"/></svg></button>
-<button class="tool" id="new" aria-label="새 게임" title="새 게임"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5zM12 8v8M8 12h8"/></svg></button>
+<button class="tool" id="undo" aria-label="되돌리기" data-label="Undo" title="되돌리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5.5h5.5M4.4 9.5A8.3 8.3 0 1 1 3.8 13"/></svg></button>
+<button class="tool" id="redo" aria-label="다시 실행" data-label="Redo" title="다시 실행"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v5.5h-5.5M19.6 9.5A8.3 8.3 0 1 0 20.2 13"/></svg></button>
+<button class="tool" id="erase" aria-label="지우기" data-label="Erase" title="지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 20.5 3 15.3a1.6 1.6 0 0 1 0-2.3L12.6 3.4a1.6 1.6 0 0 1 2.3 0l5.7 5.7a1.6 1.6 0 0 1 0 2.3l-9.1 9.1zM7.6 8.4l8 8"/></svg></button>
+<button class="tool" id="note" aria-pressed="false" aria-label="메모" data-label="Notes" title="메모"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="body" d="M3 21l1.2-5.4L16 3.8a1.7 1.7 0 0 1 2.4 0l1.8 1.8a1.7 1.7 0 0 1 0 2.4L8.4 19.8z"/><path d="m13.6 6.2 4.2 4.2"/></svg><em aria-hidden="true">ON</em></button>
+<button class="tool" id="hint" aria-label="힌트" data-label="Hint" title="힌트"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5c0-2-3.2-3.4-3.2-7.3a6.2 6.2 0 0 1 12.4 0c0 3.9-3.2 5.3-3.2 7.3zM9.4 20h5.2M10.6 22.3h2.8M9.8 10.2l1.1 2.6 1.1-2.2 1.1 2.2 1.1-2.6"/></svg></button>
+<button class="tool" id="new" aria-label="새 게임" data-label="New game" title="새 게임"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5zM12 8v8M8 12h8"/></svg></button>
 </div>
 <p id="msg" role="status"></p>
-<p class="keys">키보드: 화살표로 이동, 1~9 입력, N 메모, B 번개 모드, Delete 지우기, H 힌트와 다음 설명, M 메모 채우기, ⌘Z 또는 Ctrl+Z 되돌리기</p>
+<p class="keys" data-en="Keyboard: arrows move, 1–9 enter, N notes, B lightning mode, Delete erases, H hint and next step, M fill notes, ⌘Z or Ctrl+Z undo">키보드: 화살표로 이동, 1~9 입력, N 메모, B 번개 모드, Delete 지우기, H 힌트와 다음 설명, M 메모 채우기, ⌘Z 또는 Ctrl+Z 되돌리기</p>
 </div></div>
 </main>
 <dialog id="menu" aria-labelledby="mt"><h2 id="mt">새 게임</h2><p id="mp"></p><div id="levels"></div>
-<div class="stack"><button class="btn" id="again">이 퍼즐 처음부터 다시</button><button class="btn" id="close">닫기</button></div></dialog>
+<div class="stack"><button class="btn" id="again" data-en="Restart this puzzle">이 퍼즐 처음부터 다시</button><button class="btn" id="close" data-en="Close">닫기</button></div></dialog>
 
-<dialog id="conf" aria-labelledby="st"><h2 id="st">설정</h2>
-<label><input type="checkbox" id="check" checked><span>틀린 숫자 바로 표시<small>끄면 같은 줄이나 상자에서 겹친 숫자만 표시합니다</small></span></label>
-<div class="stack"><button class="btn main" id="noconf">닫기</button></div></dialog>
-<dialog id="help" aria-labelledby="ht"><h2 id="ht">힌트</h2><p id="hp"></p>
-<div class="opts"><button class="btn" id="one"><span>풀 곳 추천받기<small>쓸 기법을 먼저 알려 주고, 더 원하면 위치와 이유를 설명합니다</small></span></button>
-<button class="btn" id="fill"><span>빈칸 모두 메모로 채우기<small>칸마다 들어갈 수 있는 숫자를 적고, 기존 메모는 바꿉니다</small></span></button></div>
-<div class="stack"><button class="btn" id="nohelp">닫기</button></div></dialog>
+<dialog id="conf" aria-labelledby="st"><h2 id="st" data-en="Settings">설정</h2>
+<div class="lang" id="lang" role="group" aria-label="언어 Language"><span>언어 / Language</span><button class="btn" data-k="ko" lang="ko">한국어</button><button class="btn" data-k="en" lang="en">English</button></div>
+<label><input type="checkbox" id="check" checked><span><span data-en="Show mistakes right away">틀린 숫자 바로 표시</span><small data-en="When off, only repeated digits in a row, column or box are marked">끄면 같은 줄이나 상자에서 겹친 숫자만 표시합니다</small></span></label>
+<div class="stack"><button class="btn main" id="noconf" data-en="Close">닫기</button></div></dialog>
+<dialog id="help" aria-labelledby="ht"><h2 id="ht" data-en="Hint">힌트</h2><p id="hp"></p>
+<div class="opts"><button class="btn" id="one"><span><span data-en="Suggest the next move">풀 곳 추천받기</span><small data-en="Names the technique first, then shows where and why if you want more">쓸 기법을 먼저 알려 주고, 더 원하면 위치와 이유를 설명합니다</small></span></button>
+<button class="btn" id="fill"><span><span data-en="Fill in all notes">빈칸 모두 메모로 채우기</span><small data-en="Writes every possible digit in each cell and replaces your notes">칸마다 들어갈 수 있는 숫자를 적고, 기존 메모는 바꿉니다</small></span></button></div>
+<div class="stack"><button class="btn" id="nohelp" data-en="Close">닫기</button></div></dialog>
 
 <script>
 // ───── 퍼즐 엔진: 생성, 유일해 검사, 난이도 판정 ─────
@@ -405,10 +407,19 @@ return{make,solve,grade,rate,cands,single,peers,row,col,box,units,advise};
 <script>
 {
 const $=id=>document.getElementById(id),E=Engine;
-const L={intro:['입문','채워진 숫자가 가장 많습니다'],easy:['쉬움','단순한 추론만으로 풀립니다'],normal:['보통','빈칸이 더 많습니다'],hard:['어려움','후보를 줄이는 추론이 필요합니다'],
-  expert1:['전문가 1','세 칸 묶음, X윙, XY윙까지 씁니다'],expert2:['전문가 2','짧은 연결 고리를 찾아야 합니다'],expert3:['전문가 3','긴 연결 고리까지 따라가야 합니다']};
 const KEY='pencil-sudoku-v1',BEST='pencil-sudoku-best-v1',FREE=2; // FREE: 최고 기록에 넣어 주는 힌트 횟수
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+// 화면 언어. 문장마다 tr(한국어, 영어)로 나란히 적는다.
+let lang=load(KEY+'-lang')==='en'?'en':'ko';
+const tr=(ko,en)=>lang==='en'?en:ko;
+const L={
+  intro:{ko:['입문','채워진 숫자가 가장 많습니다'],en:['Beginner','Most digits are already filled in']},
+  easy:{ko:['쉬움','단순한 추론만으로 풀립니다'],en:['Easy','Solved with simple logic']},
+  normal:{ko:['보통','빈칸이 더 많습니다'],en:['Normal','More empty cells']},
+  hard:{ko:['어려움','후보를 줄이는 추론이 필요합니다'],en:['Hard','You need to narrow down notes']},
+  expert1:{ko:['전문가 1','세 칸 묶음, X윙, XY윙까지 씁니다'],en:['Expert 1','Triples, X-wings, XY-wings']},
+  expert2:{ko:['전문가 2','짧은 연결 고리를 찾아야 합니다'],en:['Expert 2','You need to find short chains']},
+  expert3:{ko:['전문가 3','긴 연결 고리까지 따라가야 합니다'],en:['Expert 3','You need to follow long chains']}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const best=load(BEST)||{};
 // v: 숫자, n: 메모 비트, past/next: 되돌리기 기록
@@ -422,8 +433,16 @@ const clash=i=>S.v[i]&&E.peers[i].some(p=>S.v[p]===S.v[i]);
 $('grid').innerHTML=S0().map(i=>`<button data-i="${i}" class="${i%9===2||i%9===5?'r ':''}${(i/9|0)===2||(i/9|0)===5?'b':''}"></button>`).join('');
 $('pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}">${d}</button>`).join('');
 function S0(){return[...Array(81).keys()]}
-$('cols').innerHTML=[1,2,3,4,5,6,7,8,9].map(k=>`<span>${k}열</span>`).join('');
-$('rows').innerHTML=[1,2,3,4,5,6,7,8,9].map(k=>`<span>${k}<br>행</span>`).join('');
+// 고정된 문구와 줄 번호를 지금 언어로 바꾼다.
+function speak(){
+  document.documentElement.lang=lang;document.title=tr('손 수도쿠','Son Sudoku');
+  document.querySelectorAll('[data-en]').forEach(el=>{el.dataset.ko??=el.textContent;el.textContent=el.dataset[lang]});
+  document.querySelectorAll('[data-label]').forEach(el=>{el.dataset.kolabel??=el.getAttribute('aria-label');const t=tr(el.dataset.kolabel,el.dataset.label);el.setAttribute('aria-label',t);if(el.title)el.title=t});
+  $('cols').innerHTML=[1,2,3,4,5,6,7,8,9].map(k=>`<span>${tr(k+'열','C'+k)}</span>`).join('');
+  $('rows').innerHTML=[1,2,3,4,5,6,7,8,9].map(k=>`<span>${tr(k+'<br>행','R'+k)}</span>`).join('');
+  [...$('lang').querySelectorAll('button')].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===lang));
+}
+speak();
 const cells=[...$('grid').children],pad=[...$('pad').children];
 
 // 점선 화살표. seen은 칸마다 지금 보이는 것: 큰 숫자면 -1, 메모면 비트.
@@ -450,7 +469,7 @@ function draw(){
     seen[i]=v[i]||gi>=0?-1:m;t('hg',gi>=0);
     el.innerHTML=v[i]||(gi>=0?`<span class="ghost">${h.ghost[gi][1]}</span>`:m?`<span class="notes">${[1,2,3,4,5,6,7,8,9].map(d=>`<span class="${kill>>d-1&1?'kill':drop>>d-1&1?'drop':keep>>d-1&1?'keep':d===cur?'on':''}">${m>>d-1&1?d:''}</span>`).join('')}</span>`:'');
     const memo=[1,2,3,4,5,6,7,8,9].filter(d=>n[i]>>d-1&1).join(', ');
-    el.setAttribute('aria-label',`${E.row(i)+1}행 ${E.col(i)+1}열, ${v[i]?v[i]+(g[i]?', 문제 숫자':bad?', 틀림':''):gi>=0?'설명 속 숫자 '+h.ghost[gi][1]:memo?'메모 '+memo:'빈칸'}`);
+    el.setAttribute('aria-label',`${tr(`${E.row(i)+1}행 ${E.col(i)+1}열`,`Row ${E.row(i)+1}, column ${E.col(i)+1}`)}, ${v[i]?v[i]+(g[i]?tr(', 문제 숫자',', given'):bad?tr(', 틀림',', wrong'):''):gi>=0?tr('설명 속 숫자 ','digit in the explanation: ')+h.ghost[gi][1]:memo?tr('메모 ','notes ')+memo:tr('빈칸','empty')}`);
     el.tabIndex=i===sel?0:-1;
     if(i===sel)el.setAttribute('aria-current','true');else el.removeAttribute('aria-current');
   });
@@ -459,18 +478,18 @@ function draw(){
   const spot=h?h.focus||[]:[];
   [['rows',E.row],['cols',E.col]].forEach(([id,f])=>[...$(id).children].forEach((el,k)=>el.classList.toggle('now',spot.some(i=>f(i)===k))));
   const off=paused||S.done;
-  pad.forEach((el,k)=>{const r=9-v.filter(x=>x===k+1).length;el.style.visibility=r>0?'':'hidden';el.disabled=off;el.classList.toggle('pick',!!S.bolt&&S.pick===k+1);el.setAttribute('aria-label',`${k+1}, ${r>0?r+'개 남음':'모두 채움'}`)});
-  $('lv').textContent=L[S.level][0];$('time').textContent=fmt(S.t);
+  pad.forEach((el,k)=>{const r=9-v.filter(x=>x===k+1).length;el.style.visibility=r>0?'':'hidden';el.disabled=off;el.classList.toggle('pick',!!S.bolt&&S.pick===k+1);el.setAttribute('aria-label',`${k+1}, ${r>0?r+tr('개 남음',' left'):tr('모두 채움','all placed')}`)});
+  $('lv').textContent=L[S.level][lang][0];$('time').textContent=fmt(S.t);
   $('bolt').setAttribute('aria-checked',!!S.bolt);
   $('note').setAttribute('aria-pressed',!!S.memo);
   $('undo').disabled=off||!S.past.length;$('redo').disabled=off||!S.next.length;
   $('hint').disabled=$('erase').disabled=$('note').disabled=off;
-  $('pause').disabled=S.done;$('pause').textContent=paused?'계속':'멈춤';
+  $('pause').disabled=S.done;$('pause').textContent=paused?tr('계속','Resume'):tr('멈춤','Pause');
   $('coach').hidden=!h||paused;
   if(h){
     const end=H.k===H.steps.length-1;
-    $('ct').textContent=H.steps.length>1?`${H.name} (${H.k+1}/${H.steps.length}단계)`:H.name;$('cx').textContent=h.t;
-    $('cprev').hidden=!H.k;$('cnext').hidden=end;$('cnext').textContent=H.k?'다음 설명':'위치 알려주기';$('cfill').hidden=!end||!H.fill&&H.fix===undefined;$('cfill').textContent=H.fill?'빈칸 메모 채우기':'이 칸 메모 되살리기';
+    $('ct').textContent=H.steps.length>1?`${H.name} (${H.k+1}/${H.steps.length}${tr('단계','')})`:H.name;$('cx').textContent=h.t;
+    $('cprev').hidden=!H.k;$('cnext').hidden=end;$('cnext').textContent=H.k?tr('다음 설명','Next step'):tr('위치 알려주기','Show me where');$('cfill').hidden=!end||!H.fill&&H.fix===undefined;$('cfill').textContent=H.fill?tr('빈칸 메모 채우기','Fill empty notes'):tr('이 칸 메모 되살리기','Restore these notes');
   }
   $('cover').hidden=!paused;$('grid').inert=paused;
 }
@@ -478,7 +497,7 @@ function commit(before){S.past.push(before);S.next=[];after()}
 function after(){
   follow();
   if(S.v.every((x,i)=>x===S.a[i]))win();
-  else if(S.v.every(x=>x))say('다 채웠지만 틀린 숫자가 있습니다. 힌트를 누르면 어디인지 알려 드립니다.');
+  else if(S.v.every(x=>x))say(tr('다 채웠지만 틀린 숫자가 있습니다. 힌트를 누르면 어디인지 알려 드립니다.','The grid is full, but something is wrong. Press Hint to see where.'));
   if(!S.done)advance();
   save();draw();
 }
@@ -488,9 +507,9 @@ function place(i,d){
 }
 function input(d){
   const i=S.sel;if(paused||S.done)return;
-  if(S.g[i])return say('문제로 주어진 숫자는 바꿀 수 없습니다.');
+  if(S.g[i])return say(tr('문제로 주어진 숫자는 바꿀 수 없습니다.','You cannot change the given digits.'));
   const b=snap();say('');
-  if(S.memo){if(S.v[i])return say('메모하려면 먼저 숫자를 지워 주세요.');S.n[i]^=1<<d-1}
+  if(S.memo){if(S.v[i])return say(tr('메모하려면 먼저 숫자를 지워 주세요.','Erase the digit before adding notes.'));S.n[i]^=1<<d-1}
   else if(S.v[i]===d)S.v[i]=0;
   else place(i,d);
   commit(b);
@@ -502,149 +521,152 @@ const undo=()=>travel('past','next'),redo=()=>travel('next','past');
 function wrongFirst(){
   const wrong=S.v.findIndex((x,i)=>x&&x!==S.a[i]);
   if(wrong<0)return false;
-  S.sel=wrong;draw();say(`${E.row(wrong)+1}행 ${E.col(wrong)+1}열의 숫자(${S.v[wrong]})가 틀렸습니다. 먼저 고쳐 보세요.`);return true;
+  S.sel=wrong;draw();say(tr(`${E.row(wrong)+1}행 ${E.col(wrong)+1}열의 숫자(${S.v[wrong]})가 틀렸습니다. 먼저 고쳐 보세요.`,`The ${S.v[wrong]} in row ${E.row(wrong)+1}, column ${E.col(wrong)+1} is wrong. Fix it first.`));return true;
 }
 function fillNotes(){
   if(paused||S.done||wrongFirst())return;
   const c=E.cands(S.v);
-  if(c.every((m,i)=>m===S.n[i]))return say('빈칸의 메모가 이미 모두 채워져 있습니다.');
-  const b=snap();H=null;S.n=c;S.hints++;say('빈칸마다 들어갈 수 있는 숫자를 메모로 채웠습니다.');commit(b);
+  if(c.every((m,i)=>m===S.n[i]))return say(tr('빈칸의 메모가 이미 모두 채워져 있습니다.','All notes are already filled in.'));
+  const b=snap();H=null;S.n=c;say(tr('빈칸마다 들어갈 수 있는 숫자를 메모로 채웠습니다.','Filled every empty cell with its possible digits.'));commit(b);
 }
 // 받침에 맞춰 조사를 붙인다. 숫자는 읽는 소리를 따른다.
 const J=(w,a,b)=>{const x=String(w).slice(-1),k=/\d/.test(x)?'013678'.includes(x):(x.charCodeAt(0)-44032)%28>0;return w+(k?a:b)};
 const list=m=>[1,2,3,4,5,6,7,8,9].filter(d=>m>>d-1&1);
-const at=i=>`${E.row(i)+1}행 ${E.col(i)+1}열`;
+const at=i=>tr(`${E.row(i)+1}행 ${E.col(i)+1}열`,`R${E.row(i)+1}C${E.col(i)+1}`);
 const place3=['왼쪽 위','가운데 위','오른쪽 위','왼쪽 가운데','한가운데','오른쪽 가운데','왼쪽 아래','가운데 아래','오른쪽 아래'];
-const unit=u=>u<9?place3[u]+' 상자':`${u%9+1}번째 ${u<18?'가로줄':'세로줄'}`;
-const many={2:'두',3:'세',4:'네'};
+const place3en=['top-left','top-middle','top-right','middle-left','center','middle-right','bottom-left','bottom-middle','bottom-right'];
+const unit=u=>u<9?tr(place3[u]+' 상자',`the ${place3en[u]} box`):tr(`${u%9+1}번째 ${u<18?'가로줄':'세로줄'}`,`${u<18?'row':'column'} ${u%9+1}`);
+// 영어 문장용: 첫 글자 대문자, 'a, b and c'
+const cap=t=>t[0].toUpperCase()+t.slice(1),and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const manyOf={ko:{2:'두',3:'세',4:'네'},en:{2:'two',3:'three',4:'four'}},setName={2:'pair',3:'triple',4:'quad'};
 // 두 칸이 함께 속한 곳
-const link=(i,j)=>E.row(i)===E.row(j)?'가로줄':E.col(i)===E.col(j)?'세로줄':'상자';
+const link=(i,j)=>E.row(i)===E.row(j)?tr('가로줄','row'):E.col(i)===E.col(j)?tr('세로줄','column'):tr('상자','box');
 // 첫 단계에서는 어떤 기법을 쓸지만 말한다. 위치와 숫자는 밝히지 않고 판에도 표시하지 않는다.
 const oneDigit=h=>new Set([h.a,...h.links.flatMap(l=>[l.f,l.t])].map(x=>x%9)).size===1;
 function skill(h){
-  const n=many[h.kind==='hiddenSet'?list(h.mask).length:h.kind==='fish'?h.us.length:h.cells?.length];
+  const n=manyOf[lang][h.kind==='hiddenSet'?list(h.mask).length:h.kind==='fish'?h.us.length:h.cells?.length];
   const how={
-    last:'가로줄, 세로줄, 상자 가운데 빈칸이 하나만 남은 곳이 있습니다. 거의 다 채워진 곳부터 찾아보세요.',
-    hidden:'숫자 하나를 정하고, 그 숫자가 들어갈 수 없는 칸을 지워 나가세요. 가로줄, 세로줄, 상자 중 어딘가에 그 숫자의 자리가 한 곳만 남습니다.',
-    naked:'빈칸 하나를 정하고, 같은 가로줄, 세로줄, 상자에 이미 있는 숫자를 빼 보세요. 숫자가 하나만 남는 칸이 있습니다.',
-    locked:'한 숫자의 메모가 상자 안에서 한 줄에만 있거나, 줄 안에서 한 상자에만 있는 곳을 찾으세요. 그러면 겹치는 줄이나 상자의 다른 칸에서 그 숫자를 지울 수 있습니다.',
-    group:`같은 가로줄, 세로줄, 상자에서 메모를 모두 모아도 숫자가 ${n} 개뿐인 ${n} 칸을 찾으세요. 그 숫자들은 같은 곳의 다른 칸에서 지울 수 있습니다.`,
-    hiddenSet:`가로줄, 세로줄, 상자에서 똑같은 ${n} 칸에만 나오는 숫자 ${n} 개를 찾으세요. 그 ${n} 칸에서는 다른 숫자를 지울 수 있습니다.`,
-    fish:`가로줄 ${n} 개에서 한 숫자의 자리가 똑같은 세로줄 ${n} 개 안에만 있는 곳을 찾으세요. 가로줄과 세로줄을 바꿔서도 살펴보세요.`,
-    xywing:'메모가 두 개뿐인 칸 세 개를 찾으세요. 가운데 칸이 나머지 두 칸과 각각 만나고, 세 칸의 숫자가 모두 세 가지여야 합니다.',
-    chain:h.links&&oneDigit(h)?'숫자 하나를 정하고, 그 숫자의 자리가 두 곳뿐인 줄이나 상자들을 이어 보세요. 한 자리가 답일 때와 아닐 때 똑같이 지워지는 메모가 있습니다.':'메모가 두 개뿐인 칸과, 한 숫자의 자리가 두 곳뿐인 줄이나 상자를 이어 보세요. 한 후보가 답일 때와 아닐 때 똑같이 지워지는 메모가 있습니다.',
-    try:'메모 하나를 답이라고 두고 따라가면 반드시 모순이 생기는 후보가 있습니다. 메모가 적은 칸부터 살펴보세요.',
-    split:'간단한 기법으로는 풀리지 않는 자리입니다. 메모가 가장 적은 칸을 골라 경우를 나눠 보세요.'}[h.kind];
-  return(['last','hidden','naked'].includes(h.kind)?'':'바로 채울 수 있는 칸은 없으니 메모를 줄일 차례입니다. ')+how;
+    last:tr('가로줄, 세로줄, 상자 가운데 빈칸이 하나만 남은 곳이 있습니다. 거의 다 채워진 곳부터 찾아보세요.','Some row, column or box has only one empty cell left. Start with the fullest ones.'),
+    hidden:tr('숫자 하나를 정하고, 그 숫자가 들어갈 수 없는 칸을 지워 나가세요. 가로줄, 세로줄, 상자 중 어딘가에 그 숫자의 자리가 한 곳만 남습니다.','Pick a digit and rule out the cells where it cannot go. In some row, column or box, only one place is left for it.'),
+    naked:tr('빈칸 하나를 정하고, 같은 가로줄, 세로줄, 상자에 이미 있는 숫자를 빼 보세요. 숫자가 하나만 남는 칸이 있습니다.','Pick an empty cell and rule out the digits already in its row, column and box. In some cell, only one digit is left.'),
+    locked:tr('한 숫자의 메모가 상자 안에서 한 줄에만 있거나, 줄 안에서 한 상자에만 있는 곳을 찾으세요. 그러면 겹치는 줄이나 상자의 다른 칸에서 그 숫자를 지울 수 있습니다.','Find a digit whose notes in a box all lie on one line, or whose notes on a line all lie in one box. You can then erase it from the other cells of the line or box they share.'),
+    group:tr(`같은 가로줄, 세로줄, 상자에서 메모를 모두 모아도 숫자가 ${n} 개뿐인 ${n} 칸을 찾으세요. 그 숫자들은 같은 곳의 다른 칸에서 지울 수 있습니다.`,`In one row, column or box, find ${n} cells whose notes together contain only ${n} digits. You can erase those digits from the other cells there.`),
+    hiddenSet:tr(`가로줄, 세로줄, 상자에서 똑같은 ${n} 칸에만 나오는 숫자 ${n} 개를 찾으세요. 그 ${n} 칸에서는 다른 숫자를 지울 수 있습니다.`,`In one row, column or box, find ${n} digits that appear only in the same ${n} cells. You can erase every other digit from those ${n} cells.`),
+    fish:tr(`가로줄 ${n} 개에서 한 숫자의 자리가 똑같은 세로줄 ${n} 개 안에만 있는 곳을 찾으세요. 가로줄과 세로줄을 바꿔서도 살펴보세요.`,`Find ${n} rows where one digit fits only within the same ${n} columns. Also try it with rows and columns swapped.`),
+    xywing:tr('메모가 두 개뿐인 칸 세 개를 찾으세요. 가운데 칸이 나머지 두 칸과 각각 만나고, 세 칸의 숫자가 모두 세 가지여야 합니다.','Find three cells with exactly two notes each. One of them, the pivot, must share a row, column or box with each of the other two, and the three cells must use three digits in total.'),
+    chain:h.links&&oneDigit(h)?tr('숫자 하나를 정하고, 그 숫자의 자리가 두 곳뿐인 줄이나 상자들을 이어 보세요. 한 자리가 답일 때와 아닐 때 똑같이 지워지는 메모가 있습니다.','Pick a digit and link the rows, columns and boxes where it has only two places. Some note is ruled out whether the first place is right or wrong.'):tr('메모가 두 개뿐인 칸과, 한 숫자의 자리가 두 곳뿐인 줄이나 상자를 이어 보세요. 한 후보가 답일 때와 아닐 때 똑같이 지워지는 메모가 있습니다.','Link cells that have only two notes with rows, columns and boxes where a digit has only two places. Some note is ruled out whether the first candidate is right or wrong.'),
+    try:tr('메모 하나를 답이라고 두고 따라가면 반드시 모순이 생기는 후보가 있습니다. 메모가 적은 칸부터 살펴보세요.','Some candidate always leads to a contradiction if you assume it is the answer. Start with cells that have few notes.'),
+    split:tr('간단한 기법으로는 풀리지 않는 자리입니다. 메모가 가장 적은 칸을 골라 경우를 나눠 보세요.','Simple techniques do not work here. Take the cell with the fewest notes and split it into cases.')}[h.kind];
+  return(['last','hidden','naked'].includes(h.kind)?'':tr('바로 채울 수 있는 칸은 없으니 메모를 줄일 차례입니다. ','No cell can be filled right away, so it is time to narrow down the notes. '))+how;
 }
 function explain(h){const[name,steps]=detail(h);return[name,[{t:skill(h)},...steps]]}
 // 찾은 힌트를 단계별 설명으로 바꾼다. 정답 숫자를 칸과 함께 말하지 않는다.
 function detail(h){
-  const U=h.u===undefined?'':unit(h.u),zone=h.u===undefined?[]:E.units[h.u],v=S.v,D=h.mask?list(h.mask):[h.d],ds=D.join(', ');
-  const tail=h.opens?' 지우고 나면 새로 채울 수 있는 칸이 생깁니다.':' 이렇게 후보를 줄이면 다음 실마리가 보입니다.';
+  const U=h.u===undefined?'':unit(h.u),zone=h.u===undefined?[]:E.units[h.u],v=S.v,D=h.mask?list(h.mask):[h.d],ds=tr(D.join(', '),and(D));
+  const tail=h.opens?tr(' 지우고 나면 새로 채울 수 있는 칸이 생깁니다.',' After that, a new cell can be filled.'):tr(' 이렇게 후보를 줄이면 다음 실마리가 보입니다.',' Fewer notes will reveal the next clue.');
   // 지워지는 메모마다, 그 숫자를 가진 가장 가까운 칸에서 화살표를 긋는다.
   const far=(i,j)=>Math.hypot(E.row(i)-E.row(j),E.col(i)-E.col(j));
   const cuts=(h.kills&&h.cells||[]).length?h.kills.flatMap(([j,m])=>list(m).flatMap(d=>{
     const from=h.cells.filter(i=>h.c[i]>>d-1&1&&E.peers[j].includes(i)).sort((a,b)=>far(a,j)-far(b,j));
     return(h.kind==='xywing'?from.filter(i=>i!==h.cells[0]):from.slice(0,1)).map(i=>[i,d,j,d,'no'])})):[];
   const kill={focus:h.cells,keep:h.mask,kill:h.kills,zone,arrows:h.kind==='hiddenSet'?[]:cuts};
-  if(h.kind==='last')return['마지막 한 칸',[
-    {t:`${J(U,'을','를')} 살펴보세요. 빈칸이 하나만 남았습니다.`,zone},
-    {t:'1부터 9까지 차례로 짚어 보세요. 여기에 아직 없는 숫자 하나가 그 빈칸의 답입니다.',zone,focus:[h.i]}]];
+  if(h.kind==='last')return[tr('마지막 한 칸','Last empty cell'),[
+    {t:tr(`${J(U,'을','를')} 살펴보세요. 빈칸이 하나만 남았습니다.`,`Look at ${U}. Only one cell is empty.`),zone},
+    {t:tr('1부터 9까지 차례로 짚어 보세요. 여기에 아직 없는 숫자 하나가 그 빈칸의 답입니다.','Count through 1 to 9. The one digit missing here is the answer.'),zone,focus:[h.i]}]];
   if(h.kind==='hidden'){
     const out=zone.filter(i=>!v[i]&&i!==h.i),src=[...new Set(out.flatMap(i=>E.peers[i].filter(p=>v[p]===h.d)))];
-    return['들어갈 자리가 하나뿐인 숫자',[
-      {t:`${J(U,'을','를')} 살펴보세요. 어떤 숫자는 들어갈 수 있는 자리가 한 곳뿐입니다.`,zone},
-      {t:`숫자 ${h.d}에 주목하세요. 이곳에는 아직 ${J(h.d,'이','가')} 없습니다. 빈칸 ${out.length+1}곳 중 어디에 들어갈 수 있을까요?`,zone},
-      {t:`${src.length?`진하게 칠한 ${J(h.d,'과','와')} 같은 줄이나 상자에는 ${J(h.d,'을','를')} 또 넣을 수 없습니다. `:''}${h.memo?`메모에서 ${J(h.d,'을','를')} 이미 지운 칸도 제외합니다. `:''}빗금 친 칸을 빼고 남는 자리를 찾아 직접 채워 보세요.`,zone,src,out}]];
+    return[tr('들어갈 자리가 하나뿐인 숫자','Hidden single (only one place for a digit)'),[
+      {t:tr(`${J(U,'을','를')} 살펴보세요. 어떤 숫자는 들어갈 수 있는 자리가 한 곳뿐입니다.`,`Look at ${U}. One digit has only one possible place here.`),zone},
+      {t:tr(`숫자 ${h.d}에 주목하세요. 이곳에는 아직 ${J(h.d,'이','가')} 없습니다. 빈칸 ${out.length+1}곳 중 어디에 들어갈 수 있을까요?`,`Focus on the digit ${h.d}. It is still missing here. Which of the ${out.length+1} empty cells can hold it?`),zone},
+      {t:tr(`${src.length?`진하게 칠한 ${J(h.d,'과','와')} 같은 줄이나 상자에는 ${J(h.d,'을','를')} 또 넣을 수 없습니다. `:''}${h.memo?`메모에서 ${J(h.d,'을','를')} 이미 지운 칸도 제외합니다. `:''}빗금 친 칸을 빼고 남는 자리를 찾아 직접 채워 보세요.`,`${src.length?`No other ${h.d} can share a row, column or box with the shaded ${h.d}${src.length>1?'s':''}. `:''}${h.memo?`Also skip the cells where you already erased ${h.d} from the notes. `:''}Leave out the hatched cells, find the place that remains, and fill it in yourself.`),zone,src,out}]];
   }
   if(h.kind==='naked'){
-    const groups=[['가로줄',9+E.row(h.i)],['세로줄',18+E.col(h.i)],['상자',E.box(h.i)]].map(([w,u])=>[w,E.units[u].map(i=>v[i]).filter(Boolean).sort().join(', ')]).filter(x=>x[1]);
-    return['들어갈 숫자가 하나뿐인 칸',[
-      {t:`${J(at(h.i),'을','를')} 살펴보세요. 이 칸에 들어갈 수 있는 숫자는 하나뿐입니다.`,focus:[h.i]},
-      {t:'이 칸과 같은 가로줄, 세로줄, 상자에 있는 숫자는 쓸 수 없습니다. 1부터 차례로 지워 보세요.',focus:[h.i],zone:E.peers[h.i]},
-      {t:`이미 있는 숫자는 ${groups.map(([w,x])=>`${w}에 ${x}`).join(' / ')}입니다.${h.memo?` 메모에서 이미 지운 ${list(h.memo).join(', ')}도 제외합니다.`:''} 어디에도 없는 숫자 하나가 답입니다.`,focus:[h.i],src:E.peers[h.i].filter(p=>v[p])}]];
+    const groups=[[tr('가로줄','row'),9+E.row(h.i)],[tr('세로줄','column'),18+E.col(h.i)],[tr('상자','box'),E.box(h.i)]].map(([w,u])=>[w,E.units[u].map(i=>v[i]).filter(Boolean).sort().join(', ')]).filter(x=>x[1]);
+    return[tr('들어갈 숫자가 하나뿐인 칸','Naked single (only one digit fits a cell)'),[
+      {t:tr(`${J(at(h.i),'을','를')} 살펴보세요. 이 칸에 들어갈 수 있는 숫자는 하나뿐입니다.`,`Look at ${at(h.i)}. Only one digit can go in this cell.`),focus:[h.i]},
+      {t:tr('이 칸과 같은 가로줄, 세로줄, 상자에 있는 숫자는 쓸 수 없습니다. 1부터 차례로 지워 보세요.','Digits already in the same row, column or box cannot be used. Go from 1 upward and cross them out.'),focus:[h.i],zone:E.peers[h.i]},
+      {t:tr(`이미 있는 숫자는 ${groups.map(([w,x])=>`${w}에 ${x}`).join(' / ')}입니다.${h.memo?` 메모에서 이미 지운 ${list(h.memo).join(', ')}도 제외합니다.`:''} 어디에도 없는 숫자 하나가 답입니다.`,`Already used: ${groups.map(([w,x])=>`${x} in the ${w}`).join(' / ')}.${h.memo?` Also leave out ${and(list(h.memo))}, which you erased from the notes.`:''} The one digit that appears nowhere is the answer.`),focus:[h.i],src:E.peers[h.i].filter(p=>v[p])}]];
   }
-  if(h.kind==='locked')return['한 줄에 묶인 후보',[
-    {t:`${unit(h.u)}에서 숫자 ${h.d||D[0]}의 메모가 어디에 있는지 보세요.`,zone},
-    {t:`이곳에서 ${J(D[0],'은','는')} 표시한 칸에만 들어갈 수 있습니다. 그런데 그 칸들은 모두 ${unit(h.o)}에도 속합니다.`,zone,focus:h.cells,keep:h.mask},
-    {t:`어느 칸이 되든 ${unit(h.o)}의 ${J(D[0],'은','는')} 표시한 칸 중 하나입니다. 그러니 ${unit(h.o)}의 다른 칸에서 붉은 ${J(D[0],'을','를')} 메모에서 지워 보세요.`+tail,...kill,zone:E.units[h.o]}]];
-  if(h.kind==='group'){const k=many[h.cells.length];return[`${k} 칸이 나눠 갖는 숫자`,[
-    {t:`${J(U,'을','를')} 보고, 후보가 적은 ${k} 칸을 찾아보세요.`,zone},
-    {t:`표시한 ${k} 칸의 후보를 모두 모으면 ${ds}뿐입니다. 이 숫자들은 이 ${k} 칸이 하나씩 나눠 가져야 합니다.`,zone,focus:h.cells,keep:h.mask},
-    {t:`그러니 ${U}의 다른 칸에는 ${ds}이(가) 들어갈 수 없습니다. 붉은 메모를 지워 보세요.`.replace(/(\d)이\(가\)/,(_,d)=>J(d,'이','가'))+tail,...kill}]]}
-  if(h.kind==='hiddenSet'){const W=many[D.length];return[`${W} 칸에만 숨은 숫자`,[
-    {t:`${U}에서 똑같은 ${W} 칸에만 나오는 숫자 ${W} 개를 찾아보세요.`,zone},
-    {t:`${J(ds,'은','는')} 이곳에서 표시한 ${W} 칸에만 들어갈 수 있습니다.`,zone,focus:h.cells,keep:h.mask},
-    {t:`이 숫자 ${W} 개가 ${W} 칸을 모두 차지하므로 그 칸들에 다른 숫자는 올 수 없습니다. 붉은 메모를 지워 보세요.`+tail,...kill}]]}
-  if(h.kind==='fish'){const o=h.us[0]<18?'세로줄':'가로줄',n=many[h.us.length],both=h.us.flatMap(u=>E.units[u]),two=h.us.length===2;return[two?'X윙 (사각형 모양 후보)':'황새치 (세 줄에 갇힌 숫자)',[
-    {t:`${h.us.map(unit).join(', ')}에서 숫자 ${D[0]}의 메모를 비교해 보세요.`,zone:both},
-    {t:`${n} 줄에서 ${J(D[0],'이','가')} 들어갈 자리는 모두 ${h.os.map(unit).join(', ')} 안에만 있습니다.`,zone:both,focus:h.cells,keep:h.mask},
-    {t:`${n} 줄에 ${J(D[0],'이','가')} 하나씩 들어가야 하니, ${D[0]} ${n} 개가 ${o} ${n} 줄을 하나씩 차지합니다. 그 ${o}의 다른 칸에서 붉은 ${J(D[0],'을','를')} 지워 보세요.`+tail,...kill,zone:both}]]}
-  if(h.kind==='xywing'){const[p,a,b]=h.cells,[x,y]=list(h.c[p]),keep=511;return['XY윙 (세 칸 연결)',[
-    {t:`후보가 둘뿐인 ${J(at(p),'을','를')} 중심으로 살펴보세요.`,focus:[p],keep},
-    {t:`중심 칸의 후보는 ${J(x,'과','와')} ${y}입니다. 중심과 만나는 표시한 두 칸은 이 중 하나씩과 ${J(D[0],'을','를')} 후보로 갖습니다.`,focus:h.cells,keep,arrows:[a,b].flatMap(w=>[x,y].filter(d=>h.c[w]>>d-1&1).map(d=>[p,d,w,d,'no']))},
-    {t:`중심이 ${x}이든 ${y}이든 나머지 두 칸 중 하나는 ${J(D[0],'이','가')} 됩니다. 그러니 두 칸 모두와 만나는 칸에서 붉은 ${J(D[0],'을','를')} 지워 보세요.`+tail,focus:h.cells,keep:h.mask,kill:h.kills,arrows:cuts}]]}
+  if(h.kind==='locked')return[tr('한 줄에 묶인 후보','Locked candidates'),[
+    {t:tr(`${unit(h.u)}에서 숫자 ${h.d||D[0]}의 메모가 어디에 있는지 보세요.`,`In ${unit(h.u)}, see where the notes for ${D[0]} are.`),zone},
+    {t:tr(`이곳에서 ${J(D[0],'은','는')} 표시한 칸에만 들어갈 수 있습니다. 그런데 그 칸들은 모두 ${unit(h.o)}에도 속합니다.`,`Here ${D[0]} fits only in the marked cells, and all of them also belong to ${unit(h.o)}.`),zone,focus:h.cells,keep:h.mask},
+    {t:tr(`어느 칸이 되든 ${unit(h.o)}의 ${J(D[0],'은','는')} 표시한 칸 중 하나입니다. 그러니 ${unit(h.o)}의 다른 칸에서 붉은 ${J(D[0],'을','를')} 메모에서 지워 보세요.`,`Whichever cell it is, the ${D[0]} of ${unit(h.o)} must be in a marked cell. So erase the red ${D[0]} from the other cells of ${unit(h.o)}.`)+tail,...kill,zone:E.units[h.o]}]];
+  if(h.kind==='group'){const k=manyOf[lang][h.cells.length];return[tr(`${k} 칸이 나눠 갖는 숫자`,`Naked ${setName[h.cells.length]}`),[
+    {t:tr(`${J(U,'을','를')} 보고, 후보가 적은 ${k} 칸을 찾아보세요.`,`Look at ${U} and find ${k} cells with few notes.`),zone},
+    {t:tr(`표시한 ${k} 칸의 후보를 모두 모으면 ${ds}뿐입니다. 이 숫자들은 이 ${k} 칸이 하나씩 나눠 가져야 합니다.`,`Together, the ${k} marked cells contain only ${ds}. Each of these digits must go in one of these ${k} cells.`),zone,focus:h.cells,keep:h.mask},
+    {t:tr(`그러니 ${U}의 다른 칸에는 ${ds}이(가) 들어갈 수 없습니다. 붉은 메모를 지워 보세요.`.replace(/(\d)이\(가\)/,(_,d)=>J(d,'이','가')),`So ${ds} cannot go in any other cell of ${U}. Erase the red notes.`)+tail,...kill}]]}
+  if(h.kind==='hiddenSet'){const W=manyOf[lang][D.length];return[tr(`${W} 칸에만 숨은 숫자`,`Hidden ${setName[D.length]}`),[
+    {t:tr(`${U}에서 똑같은 ${W} 칸에만 나오는 숫자 ${W} 개를 찾아보세요.`,`In ${U}, find ${W} digits that appear only in the same ${W} cells.`),zone},
+    {t:tr(`${J(ds,'은','는')} 이곳에서 표시한 ${W} 칸에만 들어갈 수 있습니다.`,`Here ${ds} fit only in the ${W} marked cells.`),zone,focus:h.cells,keep:h.mask},
+    {t:tr(`이 숫자 ${W} 개가 ${W} 칸을 모두 차지하므로 그 칸들에 다른 숫자는 올 수 없습니다. 붉은 메모를 지워 보세요.`,`These ${W} digits fill all ${W} cells, so no other digit can go there. Erase the red notes.`)+tail,...kill}]]}
+  if(h.kind==='fish'){const o=h.us[0]<18?tr('세로줄','columns'):tr('가로줄','rows'),n=manyOf[lang][h.us.length],both=h.us.flatMap(u=>E.units[u]),two=h.us.length===2;return[two?tr('X윙 (사각형 모양 후보)','X-wing'):tr('황새치 (세 줄에 갇힌 숫자)','Swordfish'),[
+    {t:tr(`${h.us.map(unit).join(', ')}에서 숫자 ${D[0]}의 메모를 비교해 보세요.`,`Compare the notes for ${D[0]} in ${and(h.us.map(unit))}.`),zone:both},
+    {t:tr(`${n} 줄에서 ${J(D[0],'이','가')} 들어갈 자리는 모두 ${h.os.map(unit).join(', ')} 안에만 있습니다.`,`In these ${n} ${h.us[0]<18?'rows':'columns'}, ${D[0]} fits only within ${and(h.os.map(unit))}.`),zone:both,focus:h.cells,keep:h.mask},
+    {t:tr(`${n} 줄에 ${J(D[0],'이','가')} 하나씩 들어가야 하니, ${D[0]} ${n} 개가 ${o} ${n} 줄을 하나씩 차지합니다. 그 ${o}의 다른 칸에서 붉은 ${J(D[0],'을','를')} 지워 보세요.`,`Each of the ${n} ${h.us[0]<18?'rows':'columns'} needs one ${D[0]}, so those ${D[0]}s take up all ${n} ${o}. Erase the red ${D[0]} from the other cells of those ${o}.`)+tail,...kill,zone:both}]]}
+  if(h.kind==='xywing'){const[p,a,b]=h.cells,[x,y]=list(h.c[p]),keep=511;return[tr('XY윙 (세 칸 연결)','XY-wing'),[
+    {t:tr(`후보가 둘뿐인 ${J(at(p),'을','를')} 중심으로 살펴보세요.`,`Start from ${at(p)}, which has only two candidates. This is the pivot.`),focus:[p],keep},
+    {t:tr(`중심 칸의 후보는 ${J(x,'과','와')} ${y}입니다. 중심과 만나는 표시한 두 칸은 이 중 하나씩과 ${J(D[0],'을','를')} 후보로 갖습니다.`,`The pivot is ${x} or ${y}. Each of the two marked cells it meets has one of those digits plus ${D[0]}.`),focus:h.cells,keep,arrows:[a,b].flatMap(w=>[x,y].filter(d=>h.c[w]>>d-1&1).map(d=>[p,d,w,d,'no']))},
+    {t:tr(`중심이 ${x}이든 ${y}이든 나머지 두 칸 중 하나는 ${J(D[0],'이','가')} 됩니다. 그러니 두 칸 모두와 만나는 칸에서 붉은 ${J(D[0],'을','를')} 지워 보세요.`,`Whether the pivot is ${x} or ${y}, one of the other two cells becomes ${D[0]}. So erase the red ${D[0]} from any cell that meets both of them.`)+tail,focus:h.cells,keep:h.mask,kill:h.kills,arrows:cuts}]]}
   if(h.kind==='chain')return chainSteps(h,tail);
   if(h.kind==='try')return trySteps(h,tail);
-  return['경우를 나눠 보기',[
-    {t:`이 자리는 간단한 기법으로 풀리지 않습니다. 후보가 가장 적은 ${at(h.i)}부터 살펴보세요.`,focus:[h.i],keep:511},
-    {t:'이 칸의 후보를 하나씩 넣었다고 치고 끝까지 따라가, 모순이 생기는 후보를 메모에서 지워 보세요.',focus:[h.i],keep:511}]];
+  return[tr('경우를 나눠 보기','Splitting into cases'),[
+    {t:tr(`이 자리는 간단한 기법으로 풀리지 않습니다. 후보가 가장 적은 ${at(h.i)}부터 살펴보세요.`,`Simple techniques do not work here. Start with ${at(h.i)}, which has the fewest candidates.`),focus:[h.i],keep:511},
+    {t:tr('이 칸의 후보를 하나씩 넣었다고 치고 끝까지 따라가, 모순이 생기는 후보를 메모에서 지워 보세요.','Suppose each candidate in turn and follow it through. Erase any candidate that leads to a contradiction.'),focus:[h.i],keep:511}]];
 }
 const cell=x=>x/9|0,num=x=>x%9+1;
 // 연결 고리: A가 답인 경우와 아닌 경우를 모두 따라가 공통된 결론을 보인다.
 function chainSteps(h,tail){
   const A=cell(h.a),a=num(h.a),L=h.links,hit=h.kills.map(k=>k[0]);
-  const red=h.kills.length<4?h.kills.map(([i,m])=>`${at(i)}의 ${list(m).join(', ')}`).join(', '):'붉게 표시한 후보';
+  const red=h.kills.length<4?tr(h.kills.map(([i,m])=>`${at(i)}의 ${list(m).join(', ')}`).join(', '),and(h.kills.map(([i,m])=>`the ${and(list(m))} in ${at(i)}`))):tr('붉게 표시한 후보','the red candidates');
   // 후보 x가 답일 때 붉은 후보가 지워지는 이유
   const why=x=>{const i=cell(x),d=num(x),r=[];
-    if(hit.includes(i))r.push(`${at(i)}에는 ${d}만 남아 다른 후보가 빠지고`);
-    const far=hit.filter(j=>j!==i);if(far.length)r.push(`${far.map(j=>`${at(j)}(같은 ${link(i,j)})`).join(', ')}에는 ${J(d,'이','가')} 또 올 수 없고`);
-    return r.join(', ').replace(/빠지고$/,'빠집니다').replace(/없고$/,'없습니다')};
+    if(hit.includes(i))r.push(tr(`${at(i)}에는 ${d}만 남아 다른 후보가 빠지고`,`${at(i)} keeps only ${d}`));
+    const far=hit.filter(j=>j!==i);if(far.length)r.push(tr(`${far.map(j=>`${at(j)}(같은 ${link(i,j)})`).join(', ')}에는 ${J(d,'이','가')} 또 올 수 없고`,`${and(far.map(j=>`${at(j)} (same ${link(i,j)})`))} cannot be ${d}`));
+    return tr(r.join(', ').replace(/빠지고$/,'빠집니다').replace(/없고$/,'없습니다'),r.join(', and '))};
   const show=[...new Set([A,...L.flatMap(l=>[cell(l.f),cell(l.t)]),...hit])],loop=h.a===h.z;
   const hits=x=>h.kills.filter(([j,m])=>j!==cell(x)&&m>>num(x)-1&1).map(([j])=>[cell(x),num(x),j,num(x),'no']);
-  const steps=[{t:`${at(A)}의 숫자 ${a}에 주목하세요. 이 칸은 ${a}이거나 ${a}이 아니거나 둘 중 하나입니다. 두 경우를 모두 따져 보면 똑같이 나오는 결론이 있습니다.`.replace(`${a}이거나 ${a}이 아니`,`${J(a,'이','')}거나 ${J(a,'이','가')} 아니`),focus:[A],show:[A]}];
-  steps.push({t:`경우 1. ${J(at(A),'이','가')} ${J(a,'이라','라')}면: ${why(h.a)}.`.replace('..','.'),focus:[A],show,ghost:[[A,a]],drop:h.kills,arrows:hits(h.a)});
+  const steps=[{t:tr(`${at(A)}의 숫자 ${a}에 주목하세요. 이 칸은 ${a}이거나 ${a}이 아니거나 둘 중 하나입니다. 두 경우를 모두 따져 보면 똑같이 나오는 결론이 있습니다.`.replace(`${a}이거나 ${a}이 아니`,`${J(a,'이','')}거나 ${J(a,'이','가')} 아니`),`Look at the ${a} in ${at(A)}. This cell either is ${a} or is not. Follow both cases, and they agree on one conclusion.`),focus:[A],show:[A]}];
+  steps.push({t:tr(`경우 1. ${J(at(A),'이','가')} ${J(a,'이라','라')}면: ${why(h.a)}.`.replace('..','.'),`Case 1: suppose ${at(A)} is ${a}. Then ${why(h.a)}.`),focus:[A],show,ghost:[[A,a]],drop:h.kills,arrows:hits(h.a)});
   const ghost=[],drop=[];
   L.forEach((l,k)=>{
     const F=cell(l.f),f=num(l.f),T=cell(l.t),t=num(l.t);let s;
-    if(!k)s=`경우 2. ${J(at(A),'이','가')} ${J(a,'이','가')} 아니라면: `;
+    if(!k)s=tr(`경우 2. ${J(at(A),'이','가')} ${J(a,'이','가')} 아니라면: `,`Case 2: suppose ${at(A)} is not ${a}. `);
     else{const p=L[k-1].t,P=cell(p),q=num(p);
-      s=P===F?`${at(P)}에 ${J(q,'이','가')} 들어가니 같은 칸의 ${J(f,'은','는')} 빠집니다. `:`${J(at(P),'이','가')} ${J(q,'이','')}니 같은 ${link(P,F)}의 ${at(F)}에는 ${J(f,'이','가')} 올 수 없습니다. `}
-    s+=l.u<0?`${at(F)}의 후보는 ${J(Math.min(f,t),'과','와')} ${Math.max(f,t)}뿐이니 이 칸은 ${t}입니다.`
-      :`${unit(l.u)}에서 ${J(f,'이','가')} 들어갈 곳은 ${J(at(F),'과','와')} ${at(T)}뿐이니 ${J(at(T),'이','가')} ${t}입니다.`;
+      s=P===F?tr(`${at(P)}에 ${J(q,'이','가')} 들어가니 같은 칸의 ${J(f,'은','는')} 빠집니다. `,`${at(P)} is ${q}, so it cannot be ${f}. `):tr(`${J(at(P),'이','가')} ${J(q,'이','')}니 같은 ${link(P,F)}의 ${at(F)}에는 ${J(f,'이','가')} 올 수 없습니다. `,`${at(P)} is ${q}, so ${at(F)} in the same ${link(P,F)} cannot be ${f}. `)}
+    s+=l.u<0?tr(`${at(F)}의 후보는 ${J(Math.min(f,t),'과','와')} ${Math.max(f,t)}뿐이니 이 칸은 ${t}입니다.`,`${at(F)} can only be ${Math.min(f,t)} or ${Math.max(f,t)}, so it must be ${t}.`)
+      :tr(`${unit(l.u)}에서 ${J(f,'이','가')} 들어갈 곳은 ${J(at(F),'과','와')} ${at(T)}뿐이니 ${J(at(T),'이','가')} ${t}입니다.`,`In ${unit(l.u)}, ${f} fits only in ${at(F)} or ${at(T)}, so ${at(T)} must be ${t}.`);
     const lines=[[F,f,T,t,'yes']];if(k){const p=L[k-1].t;lines.push([cell(p),num(p),F,f,l.u<0?'yes':'no'])}
     drop.push([F,1<<f-1]);ghost.push([T,t]);
     steps.push({t:s,focus:[...new Set([F,T])],zone:l.u<0?[]:E.units[l.u],show,ghost:ghost.slice(),drop:drop.slice(),arrows:lines});
   });
   const Z=cell(h.z),z=num(h.z);
-  if(loop)steps.push({t:`${J(a,'이','가')} 아니라고 해도 결국 ${J(at(A),'은','는')} ${J(a,'이','가')} 됩니다. 두 경우의 결론이 같으니 ${red}은(는) 답이 될 수 없습니다. 붉은 메모를 지워 보세요.`.replace(/(\S)은\(는\)/,(_,x)=>J(x,'은','는'))+tail,focus:[A],show,kill:h.kills,arrows:hits(h.a)});
+  if(loop)steps.push({t:tr(`${J(a,'이','가')} 아니라고 해도 결국 ${J(at(A),'은','는')} ${J(a,'이','가')} 됩니다. 두 경우의 결론이 같으니 ${red}은(는) 답이 될 수 없습니다. 붉은 메모를 지워 보세요.`.replace(/(\S)은\(는\)/,(_,x)=>J(x,'은','는')),`Even if we suppose ${at(A)} is not ${a}, it ends up being ${a}. Both cases agree, so we can rule out ${red}. Erase the red notes.`)+tail,focus:[A],show,kill:h.kills,arrows:hits(h.a)});
   else{
-    steps.push({t:`경우 2의 끝에서 ${J(at(Z),'은','는')} ${J(z,'이','가')} 됩니다. 그러면 ${why(h.z)}. 경우 1과 같은 후보가 지워졌습니다.`.replace('..','.'),focus:[Z],show,ghost:ghost.slice(),drop:h.kills,arrows:hits(h.z)});
-    steps.push({t:`정리하면 ${J(at(A),'이','가')} ${a}이거나 ${J(at(Z),'이','가')} ${z}입니다. 어느 쪽이든 ${red}은(는) 답이 될 수 없습니다. 붉은 메모를 지워 보세요.`.replace(`${a}이거나`,`${J(a,'이','')}거나`).replace(/(\S)은\(는\)/,(_,x)=>J(x,'은','는'))+tail,focus:[...new Set([A,Z])],show,kill:h.kills,arrows:[...hits(h.a),...hits(h.z)]});
+    steps.push({t:tr(`경우 2의 끝에서 ${J(at(Z),'은','는')} ${J(z,'이','가')} 됩니다. 그러면 ${why(h.z)}. 경우 1과 같은 후보가 지워졌습니다.`.replace('..','.'),`At the end of case 2, ${at(Z)} is ${z}. Then ${why(h.z)}. This rules out the same candidates as case 1.`),focus:[Z],show,ghost:ghost.slice(),drop:h.kills,arrows:hits(h.z)});
+    steps.push({t:tr(`정리하면 ${J(at(A),'이','가')} ${a}이거나 ${J(at(Z),'이','가')} ${z}입니다. 어느 쪽이든 ${red}은(는) 답이 될 수 없습니다. 붉은 메모를 지워 보세요.`.replace(`${a}이거나`,`${J(a,'이','')}거나`).replace(/(\S)은\(는\)/,(_,x)=>J(x,'은','는')),`So either ${at(A)} is ${a} or ${at(Z)} is ${z}. Either way, we can rule out ${red}. Erase the red notes.`)+tail,focus:[...new Set([A,Z])],show,kill:h.kills,arrows:[...hits(h.a),...hits(h.z)]});
   }
-  return[oneDigit(h)?'한 숫자의 연결 고리':'연결 고리 (둘 중 하나는 참)',steps];
+  return[oneDigit(h)?tr('한 숫자의 연결 고리','Single-digit chain'):tr('연결 고리 (둘 중 하나는 참)','Chain (one of two must be true)'),steps];
 }
 // 모순으로 지우기: 정해지는 칸마다 어떤 후보가 왜 빠졌는지 말한다.
 function trySteps(h,tail){
   const Q=h.steps,A=at(h.i),show=[...new Set([...Q.map(s=>s.i),...(h.end.u<0?[h.end.i]:E.units[h.end.u].filter(i=>h.c[i]))])];
-  const because=g=>{const s=Q[g.by];return s.i===g.i?`이미 ${s.d+1}`:`같은 ${link(s.i,g.i)}의 ${at(s.i)}에 ${s.d+1}`};
-  const digits=g=>g.map(x=>`${x.d+1}(${because(x)})`).join(', '),places=g=>g.map(x=>`${at(x.i)}(${because(x)})`).join(', ');
+  const because=g=>{const s=Q[g.by];return s.i===g.i?tr(`이미 ${s.d+1}`,`already ${s.d+1}`):tr(`같은 ${link(s.i,g.i)}의 ${at(s.i)}에 ${s.d+1}`,`${at(s.i)} in the same ${link(s.i,g.i)} is ${s.d+1}`)};
+  const digits=g=>g.map(x=>`${x.d+1}${tr('',' ')}(${because(x)})`).join(', '),places=g=>g.map(x=>`${at(x.i)}${tr('',' ')}(${because(x)})`).join(', ');
   const pull=(g,k)=>g.map(x=>[Q[x.by].i,Q[x.by].d+1,x.i,x.d+1,k]);
   const drops=g=>g.map(x=>[x.i,1<<x.d]),ghost=[],drop=[];
-  const steps=[{t:`앞의 기법으로는 지울 후보가 없어, 답이 아님을 증명할 후보 하나를 고릅니다. ${A}의 ${J(h.d,'이','가')} 답이라면 어떻게 되는지 차례로 따라가 보겠습니다.`,focus:[h.i],show,ghost:[[h.i,h.d]]}];
+  const steps=[{t:tr(`앞의 기법으로는 지울 후보가 없어, 답이 아님을 증명할 후보 하나를 고릅니다. ${A}의 ${J(h.d,'이','가')} 답이라면 어떻게 되는지 차례로 따라가 보겠습니다.`,`The earlier techniques remove nothing here, so we pick one candidate and prove it wrong. Suppose ${A} is ${h.d} and follow what happens.`),focus:[h.i],show,ghost:[[h.i,h.d]]}];
   Q.forEach((s,k)=>{
     ghost.push([s.i,s.d+1]);if(!k)return;
     drop.push(...drops(s.gone));
-    steps.push({t:s.why<0?`${at(s.i)}에서 빠지는 후보: ${digits(s.gone)}. 남는 숫자는 ${s.d+1}뿐이니 이 칸은 ${s.d+1}입니다.`
-      :`${unit(s.why)}에서 ${J(s.d+1,'이','가')} 들어갈 수 없게 된 칸: ${places(s.gone)}. 남는 자리는 ${at(s.i)}뿐이니 이 칸이 ${s.d+1}입니다.`,
+    steps.push({t:s.why<0?tr(`${at(s.i)}에서 빠지는 후보: ${digits(s.gone)}. 남는 숫자는 ${s.d+1}뿐이니 이 칸은 ${s.d+1}입니다.`,`${at(s.i)} loses these candidates: ${digits(s.gone)}. Only ${s.d+1} is left, so this cell is ${s.d+1}.`)
+      :tr(`${unit(s.why)}에서 ${J(s.d+1,'이','가')} 들어갈 수 없게 된 칸: ${places(s.gone)}. 남는 자리는 ${at(s.i)}뿐이니 이 칸이 ${s.d+1}입니다.`,`In ${unit(s.why)}, ${s.d+1} no longer fits in: ${places(s.gone)}. Only ${at(s.i)} is left, so that cell is ${s.d+1}.`),
       focus:[s.i],src:[...new Set(s.gone.map(g=>Q[g.by].i))],zone:s.why<0?[]:E.units[s.why],show,ghost:ghost.slice(),drop:drop.slice(),arrows:[...pull(s.gone,s.why<0?'yes':'no'),...(s.why<0?[]:s.gone.filter(g=>!ghost.some(x=>x[0]===g.i)).map(g=>[g.i,g.d+1,s.i,s.d+1,'yes']))]});
   });
   const e=h.end;
-  steps.push(e.u<0?{t:`모순입니다. ${at(e.i)}의 후보가 모두 빠집니다: ${digits(e.gone)}. 이 칸에 넣을 숫자가 없습니다.`,focus:[e.i],show,ghost,drop:[...drop,...drops(e.gone)],src:[...new Set(e.gone.map(g=>Q[g.by].i))],arrows:pull(e.gone,'no')}
-    :{t:`모순입니다. ${unit(e.u)}에서 ${J(e.d+1,'이','가')} 들어갈 자리가 모두 없어집니다: ${places(e.gone)}.`,zone:E.units[e.u],show,ghost,drop:[...drop,...drops(e.gone)],src:[...new Set(e.gone.map(g=>Q[g.by].i))],arrows:pull(e.gone,'no')});
-  steps.push({t:`${A}에 ${J(h.d,'을','를')} 넣으면 반드시 모순이 생기니 ${J(h.d,'은','는')} 이 칸의 답이 아닙니다. 붉은 메모를 지워 보세요.`+tail,focus:[h.i],show:[h.i],kill:h.kills});
-  return['모순으로 지우기 (귀류법)',steps];
+  steps.push(e.u<0?{t:tr(`모순입니다. ${at(e.i)}의 후보가 모두 빠집니다: ${digits(e.gone)}. 이 칸에 넣을 숫자가 없습니다.`,`Contradiction. ${at(e.i)} loses all its candidates: ${digits(e.gone)}. No digit fits in this cell.`),focus:[e.i],show,ghost,drop:[...drop,...drops(e.gone)],src:[...new Set(e.gone.map(g=>Q[g.by].i))],arrows:pull(e.gone,'no')}
+    :{t:tr(`모순입니다. ${unit(e.u)}에서 ${J(e.d+1,'이','가')} 들어갈 자리가 모두 없어집니다: ${places(e.gone)}.`,`Contradiction. In ${unit(e.u)}, ${e.d+1} has no place left: ${places(e.gone)}.`),zone:E.units[e.u],show,ghost,drop:[...drop,...drops(e.gone)],src:[...new Set(e.gone.map(g=>Q[g.by].i))],arrows:pull(e.gone,'no')});
+  steps.push({t:tr(`${A}에 ${J(h.d,'을','를')} 넣으면 반드시 모순이 생기니 ${J(h.d,'은','는')} 이 칸의 답이 아닙니다. 붉은 메모를 지워 보세요.`,`Putting ${h.d} in ${A} always leads to a contradiction, so ${h.d} is not the answer there. Erase the red note.`)+tail,focus:[h.i],show:[h.i],kill:h.kills});
+  return[tr('모순으로 지우기 (귀류법)','Proof by contradiction'),steps];
 }
 // 정답이 메모에서 빠진 칸
 const lost=()=>S.v.findIndex((x,i)=>!x&&S.n[i]&&!(S.n[i]>>S.a[i]-1&1));
@@ -652,33 +674,33 @@ function hint(){
   if(paused||S.done||wrongFirst())return;
   const h=E.advise(S.v,S.n,S.sel,S.a),single=['last','hidden','naked'].includes(h.kind);
   if(!single&&S.v.some((x,i)=>!x&&!S.n[i]))
-    H={name:'먼저 메모 채우기',fill:true,steps:[{t:'바로 채울 수 있는 칸은 없습니다. 이제 메모를 비교해 후보를 줄일 차례이니, 비어 있는 칸의 메모부터 채워 보세요.'}]};
-  else if(!single&&lost()>=0){const i=lost();H={name:'메모 되살리기',fix:i,steps:[{t:'어느 빈칸의 메모에서 아직 지우면 안 되는 숫자가 빠졌습니다. 메모를 지운 칸들을 다시 살펴보세요.'},{t:`${at(i)}의 메모에서 아직 지우면 안 되는 숫자가 빠졌습니다. 이대로는 메모를 비교할 수 없으니, 이 칸의 메모를 되살린 뒤 이어서 풀어 보세요.`,focus:[i]}]}}
-  else{const[name,steps]=explain(h);H={...h,name,steps,goal:single?h.i:h.kills.map(k=>k[0]).find(i=>{const m=h.kills.reduce((m,k)=>k[0]===i?m&~k[1]:m,h.c[i]);return m&&!(m&m-1)})??-1}}
-  H.k=0;H.v=S.v.slice();S.hints++;say('');save();draw();$('coach').scrollIntoView({block:'nearest'});
+    H={fill:true,write:()=>[tr('먼저 메모 채우기','Fill in notes first'),[{t:tr('바로 채울 수 있는 칸은 없습니다. 이제 메모를 비교해 후보를 줄일 차례이니, 비어 있는 칸의 메모부터 채워 보세요.','No cell can be filled right away. The next step is to compare notes, so first fill in the notes of the empty cells.')}]]};
+  else if(!single&&lost()>=0){const i=lost();H={fix:i,write:()=>[tr('메모 되살리기','Restore notes'),[{t:tr('어느 빈칸의 메모에서 아직 지우면 안 되는 숫자가 빠졌습니다. 메모를 지운 칸들을 다시 살펴보세요.','Some cell is missing a note that should not have been erased. Look again at the cells where you erased notes.')},{t:tr(`${at(i)}의 메모에서 아직 지우면 안 되는 숫자가 빠졌습니다. 이대로는 메모를 비교할 수 없으니, 이 칸의 메모를 되살린 뒤 이어서 풀어 보세요.`,`The notes in ${at(i)} are missing a digit that should not have been erased. Restore the notes in this cell before you go on.`),focus:[i]}]]}}
+  else H={...h,write:()=>explain(h),goal:single?h.i:h.kills.map(k=>k[0]).find(i=>{const m=h.kills.reduce((m,k)=>k[0]===i?m&~k[1]:m,h.c[i]);return m&&!(m&m-1)})??-1};
+  [H.name,H.steps]=H.write();H.k=0;H.v=S.v.slice();if(!H.fill&&H.fix===undefined)S.hints++;say('');save();draw();$('coach').scrollIntoView({block:'nearest'});
 }
 function step(n){if(!H||!H.steps[H.k+n])return;H.k+=n;const w=H.steps[H.k].kill?.[0];if(w)S.sel=w[0];draw();$('coach').scrollIntoView({block:'nearest'})}
 function endHint(){H=null;draw()}
 // 판이 바뀌면 힌트를 끝낼지 정한다.
 function follow(){
   if(!H)return;
-  if(H.goal>=0&&S.v[H.goal]===S.a[H.goal]){H=null;say('맞습니다! 잘 찾으셨습니다.')}
+  if(H.goal>=0&&S.v[H.goal]===S.a[H.goal]){H=null;say(tr('맞습니다! 잘 찾으셨습니다.','Correct! Well spotted.'))}
   else if(S.v.some((x,i)=>x!==H.v[i]&&i!==H.goal))H=null;
-  else if(H.kills?.length&&H.kills.every(([i,m])=>S.n[i]&&!(S.n[i]&m))){H=null;say('좋습니다. 후보를 잘 줄였습니다. 이어서 풀어 보세요.')}
+  else if(H.kills?.length&&H.kills.every(([i,m])=>S.n[i]&&!(S.n[i]&m))){H=null;say(tr('좋습니다. 후보를 잘 줄였습니다. 이어서 풀어 보세요.','Good. You narrowed down the notes. Carry on.'))}
 }
 function fillEmpty(){
-  if(H?.fix!==undefined){const b=snap(),i=H.fix;S.n[i]=E.cands(S.v)[i];S.sel=i;H=null;say(`${at(i)}의 메모를 되살렸습니다. 힌트를 다시 누르면 이어서 설명합니다.`);return commit(b)}
-  const b=snap(),c=E.cands(S.v);S.n=S.n.map((m,i)=>S.v[i]?0:m||c[i]);H=null;say('빈칸의 메모를 채웠습니다. 힌트를 다시 누르면 이어서 설명합니다.');commit(b)}
+  if(H?.fix!==undefined){const b=snap(),i=H.fix;S.n[i]=E.cands(S.v)[i];S.sel=i;H=null;say(tr(`${at(i)}의 메모를 되살렸습니다. 힌트를 다시 누르면 이어서 설명합니다.`,`Restored the notes in ${at(i)}. Press Hint again to continue.`));return commit(b)}
+  const b=snap(),c=E.cands(S.v);S.n=S.n.map((m,i)=>S.v[i]?0:m||c[i]);H=null;say(tr('빈칸의 메모를 채웠습니다. 힌트를 다시 누르면 이어서 설명합니다.','Filled in the empty notes. Press Hint again to continue.'));commit(b)}
 function win(){
   S.done=true;S.past=[];S.next=[];H=null;
   const old=best[S.level],fair=S.hints<=FREE,rec=fair&&(!old||S.t<old);
   if(rec){best[S.level]=S.t;store(BEST,best)}
-  say('완성했습니다!');
-  menu('완성했습니다!',`${L[S.level][0]} 퍼즐을 ${fmt(S.t)}에 풀었습니다. ${S.hints?`힌트는 ${S.hints}번 썼습니다. `:''}${!fair?`힌트를 ${FREE}번 넘게 써서 최고 기록에는 넣지 않았습니다.`:rec?'최고 기록입니다!':`최고 기록은 ${fmt(old)}입니다.`}`);
+  say(tr('완성했습니다!','Solved!'));
+  menu(tr('완성했습니다!','Solved!'),tr(`${L[S.level].ko[0]} 퍼즐을 ${fmt(S.t)}에 풀었습니다. ${S.hints?`힌트는 ${S.hints}번 썼습니다. `:''}${!fair?`힌트를 ${FREE}번 넘게 써서 최고 기록에는 넣지 않았습니다.`:rec?'최고 기록입니다!':`최고 기록은 ${fmt(old)}입니다.`}`,`You solved this ${L[S.level].en[0]} puzzle in ${fmt(S.t)}. ${S.hints?`You used ${S.hints} hint${S.hints>1?'s':''}. `:''}${!fair?`It does not count as a best time because you used more than ${FREE} hints.`:rec?'New best time!':`Your best time is ${fmt(old)}.`}`));
 }
-function menu(title='새 게임',text='난이도를 고르면 지금 퍼즐은 사라집니다.'){
+function menu(title=tr('새 게임','New game'),text=tr('난이도를 고르면 지금 퍼즐은 사라집니다.','Choosing a level replaces the current puzzle.')){
   $('mt').textContent=title;$('mp').textContent=text;
-  $('levels').innerHTML=Object.keys(L).map(k=>`<button class="btn" data-l="${k}"><span>${L[k][0]}<small>${L[k][1]}</small></span><em>${best[k]?'최고 '+fmt(best[k]):''}</em></button>`).join('');
+  $('levels').innerHTML=Object.keys(L).map(k=>`<button class="btn" data-l="${k}"><span>${L[k][lang][0]}<small>${L[k][lang][1]}</small></span><em>${best[k]?tr('최고 ','Best ')+fmt(best[k]):''}</em></button>`).join('');
   if(!$('menu').open)$('menu').showModal();
 }
 function fresh(level){
@@ -692,41 +714,45 @@ function tap(i){
   pick(i);if(!S.bolt||paused||S.done)return;
   if(S.v[i]){S.pick=S.v[i];draw()}
   else if(S.pick)input(S.pick);
-  else say('먼저 숫자를 고르세요.');
+  else say(tr('먼저 숫자를 고르세요.','Choose a digit first.'));
 }
 function digit(d){
   if(!S.bolt)return input(d);
   if(paused||S.done)return;
   if(S.v.filter(x=>x===d).length>8)return;
-  S.pick=d;say(`빈칸을 누르면 ${J(d,'이','가')} ${S.memo?'메모로 적힙니다':'들어갑니다'}.`);save();draw();
+  S.pick=d;say(tr(`빈칸을 누르면 ${J(d,'이','가')} ${S.memo?'메모로 적힙니다':'들어갑니다'}.`,`Tap empty cells to ${S.memo?'note':'place'} ${d}.`));save();draw();
 }
 // 고른 숫자를 다 채우면 아직 남은 다음 숫자로 넘어간다. 9 다음은 1이다.
 function advance(){
   const full=d=>S.v.filter(x=>x===d).length>8,was=S.pick;
   if(!S.bolt||!was||!full(was))return;
   S.pick=[1,2,3,4,5,6,7,8].map(k=>(was-1+k)%9+1).find(d=>!full(d))||0;
-  if(S.pick&&!$('msg').textContent)say(`${J(was,'을','를')} 모두 채워 다음 숫자 ${J(S.pick,'을','를')} 골랐습니다.`);
+  if(S.pick&&!$('msg').textContent)say(tr(`${J(was,'을','를')} 모두 채워 다음 숫자 ${J(S.pick,'을','를')} 골랐습니다.`,`All ${was}s are placed. Switched to ${S.pick}.`));
 }
 function toggleBolt(){
   S.bolt=!S.bolt;S.pick=S.bolt?S.v[S.sel]:0;
-  say(S.bolt?'번개 모드를 켰습니다. 숫자를 고른 뒤 빈칸을 계속 누르세요.':'번개 모드를 껐습니다.');save();draw();
+  say(S.bolt?tr('번개 모드를 켰습니다. 숫자를 고른 뒤 빈칸을 계속 누르세요.','Lightning mode is on. Choose a digit, then keep tapping empty cells.'):tr('번개 모드를 껐습니다.','Lightning mode is off.'));save();draw();
 }
 function pick(i){S.sel=i;draw();cells[i].focus({preventScroll:true})}
 
 $('grid').onclick=e=>{const b=e.target.closest('button');if(b)tap(+b.dataset.i)};
 $('pad').onclick=e=>{const b=e.target.closest('button');if(b)digit(+b.dataset.d)};
 $('note').onclick=()=>{S.memo=!S.memo;draw()};
-$('gear').onclick=()=>$('conf').showModal();$('noconf').onclick=()=>$('conf').close();$('bolt').onclick=toggleBolt;$('erase').onclick=erase;$('undo').onclick=undo;$('redo').onclick=redo;$('hint').onclick=()=>{$('hp').textContent=`힌트를 ${FREE}번까지 쓴 판은 최고 기록에 들어갑니다. 이번 판에서는 ${S.hints}번 썼습니다.`;$('help').showModal()};
+$('gear').onclick=()=>$('conf').showModal();$('noconf').onclick=()=>$('conf').close();$('bolt').onclick=toggleBolt;$('erase').onclick=erase;$('undo').onclick=undo;$('redo').onclick=redo;$('hint').onclick=()=>{$('hp').textContent=tr(`힌트를 ${FREE}번까지 쓴 판은 최고 기록에 들어갑니다. 이번 판에서는 ${S.hints}번 썼습니다. 메모 채우기는 세지 않습니다.`,`Games with up to ${FREE} hints count for best times. Hints used in this game: ${S.hints}. Filling in notes is not counted.`);$('help').showModal()};
 $('cnext').onclick=()=>step(1);$('cprev').onclick=()=>step(-1);$('cend').onclick=endHint;$('cfill').onclick=fillEmpty;
 $('one').onclick=()=>{$('help').close();hint()};$('fill').onclick=()=>{$('help').close();fillNotes()};$('nohelp').onclick=()=>$('help').close();
 $('new').onclick=()=>menu();$('close').onclick=()=>$('menu').close();
 $('pause').onclick=()=>setPause(!paused);$('resume').onclick=()=>setPause(false);
+$('lang').onclick=e=>{
+  const k=e.target.closest('button')?.dataset.k;if(!k||k===lang)return;
+  lang=k;store(KEY+'-lang',k);speak();say('');if(H)[H.name,H.steps]=H.write();draw();
+};
 $('check').onchange=()=>{store(KEY+'-check',$('check').checked);draw()};
 $('levels').onclick=e=>{
-  const b=e.target.closest('button');if(!b||wait)return;wait=true;$('mp').textContent='퍼즐을 만드는 중입니다…';
+  const b=e.target.closest('button');if(!b||wait)return;wait=true;$('mp').textContent=tr('퍼즐을 만드는 중입니다…','Creating a puzzle…');
   setTimeout(()=>{fresh(b.dataset.l);wait=false;$('menu').close()},30);
 };
-$('again').onclick=()=>{Object.assign(S,{v:S.g.slice(),n:Array(81).fill(0),t:0,hints:0,done:false,past:[],next:[]});paused=false;H=null;say('처음부터 다시 시작합니다.');save();draw();$('menu').close()};
+$('again').onclick=()=>{Object.assign(S,{v:S.g.slice(),n:Array(81).fill(0),t:0,hints:0,done:false,past:[],next:[]});paused=false;H=null;say(tr('처음부터 다시 시작합니다.','Starting over.'));save();draw();$('menu').close()};
 addEventListener('keydown',e=>{
   if($('menu').open||$('help').open||$('conf').open||e.altKey||!S)return;
   const k=e.key.toLowerCase(),z=e.code==='KeyZ',mod=e.metaKey||e.ctrlKey;
@@ -750,7 +776,7 @@ const ok=s=>s&&L[s.level]&&[s.g,s.a,s.v,s.n].every(x=>Array.isArray(x)&&x.length
 function start(d){
   if(load(KEY+'-check')===false)$('check').checked=false;
   const h=move(d?.S),s=ok(h)?h:move(load(KEY));
-  if(ok(s)&&!s.done){S={...s,past:s.past||[],next:s.next||[]};paused=!!d?.paused;say('하던 퍼즐을 이어서 합니다.');draw()}
+  if(ok(s)&&!s.done){S={...s,past:s.past||[],next:s.next||[]};paused=!!d?.paused;say(tr('하던 퍼즐을 이어서 합니다.','Continuing your puzzle.'));draw()}
   else fresh(ok(s)?s.level:'easy');
 }
 const hot=window.claude?.hot;
